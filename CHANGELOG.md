@@ -41,3 +41,6 @@ Changes in this fork since it diverged from
 - Requests from, or targeting, SVG elements work; they threw before. `TS-
   Origin` and `TS-Target` headers of an element with three or more classes
   join all of them with dots (`a.one.two.three`, not `a.one.two three`).
+- A request to a URL with a fragment (`/page#section`) swaps its target and
+  not the whole `<body>`, and data of a GET request goes to the query string
+  and not after the fragment.

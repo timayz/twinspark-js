@@ -1428,9 +1428,10 @@
 
     opts = setReqBody(opts, body);
 
-    var fullurl = url;
+    // fragment is not sent to a server, and query string goes before it
+    var fullurl = url.split('#')[0];
     if (qs) {
-      fullurl += url.indexOf('?') == -1 ? '?' : '&';
+      fullurl += fullurl.indexOf('?') == -1 ? '?' : '&';
       fullurl += qs;
     }
 

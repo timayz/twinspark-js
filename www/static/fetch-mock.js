@@ -65,13 +65,15 @@ window.XHRMock = (function() {
 
   // Not a real `Response`: reading the body of a real one takes a few
   // milliseconds, and examples expect a mocked request to be done in one.
-  function fakeResponse(res) {
+  function fakeResponse(res, url) {
+    var parsed = new URL(url, location.href);
+    parsed.hash = ''; // as in a real response
     var body = res._body == null ? '' : String(res._body);
     var response = {
       ok:         res._status >= 200 && res._status <= 299,
       status:     res._status,
       statusText: '',
-      url:        '',
+      url:        parsed.href,
       redirected: false,
       headers:    new Headers(res._headers),
       text:       () => Promise.resolve(body),
@@ -111,7 +113,7 @@ window.XHRMock = (function() {
             console.error(`fetch-mock: no response for ${req.method()} ${url}`);
             return reject(new TypeError('Failed to fetch'));
           }
-          resolve(fakeResponse(res));
+          resolve(fakeResponse(res, url));
         })
         .catch(_ => reject(new TypeError('Failed to fetch')));
     });
