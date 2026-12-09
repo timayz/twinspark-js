@@ -82,7 +82,8 @@
     },
 
     req: arity(
-      (url, o) => { this.dispatcher(null, url, o); },
+      // not an arrow function, `this` is supplied by `arity`
+      function(url, o) { return this.dispatcher(null, url, o); },
       (method, url, o) => {
         doReqBatch(makeReq(o.el, o.event, false,
                            {method: method,
