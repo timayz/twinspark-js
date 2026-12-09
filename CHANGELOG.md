@@ -21,3 +21,12 @@ Changes in this fork since it diverged from
   left busy forever and `ts-req-strategy="first"` blocked any further request.
   The `response` of `ts-req-error` has `status: 0` and `error` set to
   `network` or `timeout`.
+
+### Fixed
+
+- A request which finishes while a newer one is running on the same element
+  no longer removes `aria-busy`, the active class and the
+  `ts-req-strategy="first"` lock of the newer one.
+- `aria-busy` and the active class are removed as soon as the response
+  arrives, before it is swapped, and not some time later. The page stored in
+  history for the Back button no longer contains them.

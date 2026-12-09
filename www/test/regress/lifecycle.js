@@ -134,3 +134,31 @@ regress('response headers are read', async (box, t) => {
     history.replaceState(null, null, prev);
   }
 });
+
+
+(function() {
+  var n = 0;
+  XHRMock.get('/regress/overlap', XHRMock.delay((req, res, ms) => {
+    return res.status(200).body(`<p id="regress-overlap">${ms}</p>`);
+  }, () => ++n % 2 ? 50 : 300));
+})();
+
+regress('finished request leaves the state of a newer one alone', async (box, t) => {
+  mount(box, `
+    <a href="/regress/overlap" ts-req ts-target="#regress-overlap">go</a>
+    <p id="regress-overlap">waiting</p>`);
+  var el = box.querySelector('a');
+  var out = () => box.querySelector('p').textContent;
+  el.click();              // answered in 50ms
+  await t.delay(20);
+  el.click();              // answered in 300ms
+  await waitFor(() => out() == '50');
+  await t.delay(100);      // let an idle callback run
+  t.eq('first response is swapped', out(), '50');
+  t.assert('still busy with the second request', el.hasAttribute('aria-busy'));
+  t.assert('still has the active class', el.classList.contains('ts-active'));
+  await waitFor(() => out() == '300');
+  t.eq('second response is swapped', out(), '300');
+  t.assert('aria-busy is removed', !el.hasAttribute('aria-busy'));
+  t.assert('active class is removed', !el.classList.contains('ts-active'));
+});

@@ -18,3 +18,31 @@ regress.failing('pushed URL keeps the query string of a GET form', async (box, t
     history.replaceState(null, null, prev);
   }
 });
+
+
+XHRMock.get('/regress/history-snapshot', {body: '<p id="regress-history-snapshot">done</p>'});
+
+regress('page is stored in history without the busy state', async (box, t) => {
+  var prev = location.href;
+  mount(box, `
+    <a href="/regress/history-snapshot" ts-req ts-req-history
+       ts-target="#regress-history-snapshot">go</a>
+    <p id="regress-history-snapshot">waiting</p>`);
+  var el = box.querySelector('a');
+  var busy, active;
+  // the page is stored right before this event
+  var onpush = _ => {
+    busy = el.hasAttribute('aria-busy');
+    active = el.classList.contains('ts-active');
+  };
+  window.addEventListener('ts-pushstate', onpush);
+  el.click();
+  await waitFor(() => busy !== undefined);
+  try {
+    t.eq('aria-busy when stored', busy, false);
+    t.eq('active class when stored', active, false);
+  } finally {
+    window.removeEventListener('ts-pushstate', onpush);
+    history.replaceState(null, null, prev);
+  }
+});
