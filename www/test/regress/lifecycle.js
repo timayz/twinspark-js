@@ -242,3 +242,20 @@ regress('request from an SVG element', async (box, t) => {
   await t.delay(100);
   t.eq(box.querySelector('p').textContent, 'svg.one.two');
 });
+
+
+XHRMock.get(/^\/regress\/fragment/, (req, res) => {
+  return res.status(200).body(`<p id="regress-fragment">${req.url()}</p>`);
+});
+
+regress('request to a URL with a fragment', async (box, t) => {
+  mount(box, `
+    <a href="/regress/fragment?x=1#section" ts-req ts-data="a=1"
+       ts-target="#regress-fragment">go</a>
+    <p id="regress-fragment">waiting</p>`);
+  box.querySelector('a').click();
+  await t.delay(100);
+  t.assert('only the target is swapped', box.isConnected);
+  t.eq('data is in the query string, fragment is not sent',
+       box.querySelector('p').textContent, '/regress/fragment?x=1&a=1');
+});
