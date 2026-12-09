@@ -50,3 +50,5 @@ Changes in this fork since it diverged from
   breaks the rest of the response: other swapped elements are activated,
   transitions settle and no `ts-req-error` is sent.
 - The `ts-swap-push` header accepts the `morph-all` strategy.
+- Morph updates a textarea which was edited by a user; it kept the text typed
+  by the user, unlike an `<input>`.
