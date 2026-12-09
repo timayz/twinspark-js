@@ -1441,14 +1441,21 @@
       internalData(el)['active-req'] = executed.controller;
     });
 
+    // An element could be busy with a newer request by the time this one is
+    // done, so its state is cleaned up only if this request still owns it.
+    function done() {
+      origins.forEach(function (el) {
+        if (internalData(el)['active-req'] !== executed.controller)
+          return;
+        el.removeAttribute('aria-busy');
+        el.classList.remove(activeClass);
+        delete internalData(el)['active-req'];
+      });
+    }
+
     return executed.promise
       .then(function(res) {
-
-        onidle(() => origins.forEach(el => {
-          el.removeAttribute('aria-busy');
-          el.classList.remove('ts-active');
-          delete internalData(el)['active-req'];
-        }));
+        done();
 
         if (res.ok) {
           res = /** @type !Response */ (res);
@@ -1480,16 +1487,11 @@
         return res;
       })
       .catch(function(res) {
+        done();
+
         if (res.error == 'abort') {
-          // whoever aborted the request is responsible for element's state
           return false;
         }
-
-        onidle(() => origins.forEach(el => {
-          el.removeAttribute('aria-busy');
-          el.classList.remove('ts-active');
-          delete internalData(el)['active-req'];
-        }));
 
         ERR('Error retrieving backend response', fullurl, res.error || res);
         origins.forEach(function(el) {

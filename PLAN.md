@@ -87,7 +87,7 @@ instead of patching XHR code that is about to go.
 | # | Line | Problem | Fix |
 |---|------|---------|-----|
 | 1 (done with the transport, except the timeout test) | 463 | Network errors and aborts never settle the promise: no `ts-req-error`, element stuck with `aria-busy` and active class, `ts-req-strategy="first"` locks forever | On the `fetch` transport, reject with a typed result (`{ok: false, status: 0, error: 'network' \| 'abort' \| 'timeout'}`); time out with `setTimeout` + `abort()`, since `AbortSignal.timeout()` is above the floor; remove the dead abort check at 1455 |
-| 4 | 1449-1453 | Idle cleanup can clear the state of a newer request on the same element | Clean up only if the element's active request is still this one (compare the stored `AbortController`); run cleanup synchronously, not in `onidle` |
+| 4 (done) | 1449-1453 | Idle cleanup can clear the state of a newer request on the same element | Clean up only if the element's active request is still this one (compare the stored `AbortController`); run cleanup synchronously, not in `onidle` |
 | 5 | 1528-1542 | Default `queue` strategy does not queue; responses can apply out of order | Chain requests per element on a stored promise **(behaviour change)** |
 | 2 | 85 | `req <url>` one-argument form throws (`this` in an arrow function) | Call the three-argument implementation directly instead of `this.dispatcher` |
 | 3 | 15-17, 1451, 1491 | `data-insert-class`, `data-remove-class`, `data-active-class` are never read; cleanup removes hard-coded `'ts-active'` | Read camelCase dataset keys; use `activeClass` in cleanup |
@@ -120,7 +120,7 @@ trigger and a dirty textarea.
 | 15 | 678, 1316 | `ts-title` and `<title>` are never applied | Set `document.title` on push/replace; store and restore it with the snapshot |
 | 16 | 678, 695 | Forward navigation leaves stale content (pushed entries have `null` state, the page left on Back is never stored) | Push a non-null state; store the current page in `onpopstate` before restoring |
 | 17 | 703 | Missing snapshot leaves the URL changed and the content stale | Fall back to `location.reload()` |
-| 18 | 673 vs 1449 | Snapshot is taken while the origin still has `aria-busy` and the active class | Resolved by item 4 (synchronous cleanup); add a test to pin it |
+| 18 (done with item 4) | 673 vs 1449 | Snapshot is taken while the origin still has `aria-busy` and the active class | Resolved by item 4 (synchronous cleanup); add a test to pin it |
 | 19 | 2092 | Startup throws if `performance.navigation` is absent, before `window.twinspark` is set | Use `performance.getEntriesByType('navigation')[0]?.type === 'back_forward'`, falling back to the old API (Safari < 15 has no navigation entry) |
 
 Tests: GET form with `ts-req-history`; back then forward across two pushed
