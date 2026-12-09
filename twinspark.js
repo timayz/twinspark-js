@@ -9,7 +9,7 @@
   function cget(name, def) { return script && script.dataset[name] || def; }
   function iget(name, def) { return parseInt(cget(name, def), 10); }
 
-  var xhrTimeout    = iget('timeout', '3000');
+  var reqTimeout    = iget('timeout', '3000');
   var historyLimit  = iget('history', '20');
   var attrsToSettle = cget('settle', 'class,style,width,height').split(',');
   var insertClass   = cget('insert-class', 'ts-insert');
@@ -422,17 +422,17 @@
    *    ok: boolean,
    *    status: number,
    *    url: string,
-   *    error: string
+   *    error: string,
+   *    content: string
    * }}
    */
-  var ResponseTimeout;
+  var ResponseError;
 
   /** @typedef {{
    *    ok: boolean,
    *    status: number,
    *    url: string,
    *    reqUrl: string,
-   *    xhr: XMLHttpRequest,
    *    opts: RequestInit,
    *    headers: Object,
    *    content: string,
@@ -443,56 +443,54 @@
   /** @typedef {{response: Response, tasks: Array<Function>}} */
   var SwapData;
 
-  /** @type {function(string, RequestInit): {promise: Promise<Response|ResponseTimeout>, xhr: XMLHttpRequest} } */
-  function xhr(url, opts) {
-    var xhr = new XMLHttpRequest();
-    return {
-      promise: new Promise(function(resolve, reject) {
-        opts || (opts = {});
+  // Rejects with `ResponseError`, where `error` is one of `network`, `abort`
+  // or `timeout`.
+  /** @type {function(string, RequestInit): {promise: Promise<Response>, controller: AbortController} } */
+  function request(url, opts) {
+    opts || (opts = {});
 
-        xhr.open(opts.method || 'GET', url, true);
-        for (var k in opts.headers) {
-          xhr.setRequestHeader(k, opts.headers[k]);
-        }
-        for (var k in opts.xhr) {
-          xhr[k] = opts.xhr[k];
-        }
+    var controller = new AbortController();
+    var timedout = false;
+    var timer = setTimeout(function() {
+      timedout = true;
+      controller.abort();
+    }, reqTimeout);
 
-        xhr.onreadystatechange = function() {
-          if (xhr.readyState != 4) return;
-          if (xhr.status == 0) return; // timeout
+    var init = merge({}, opts.fetch, {method:  opts.method || 'GET',
+                                      headers: opts.headers,
+                                      body:    opts.body,
+                                      signal:  controller.signal});
 
-          var headers = {'ts-title':     xhr.getResponseHeader('ts-title'),
-                         'ts-history':   xhr.getResponseHeader('ts-history'),
-                         'ts-swap':      xhr.getResponseHeader('ts-swap'),
-                         'ts-swap-push': xhr.getResponseHeader('ts-swap-push'),
-                         'ts-location':  xhr.getResponseHeader('ts-location')};
+    var promise = new Promise(function(resolve) { resolve(fetch(url, init)); })
+        .then(function(res) {
+          return res.text().then(function(content) {
+            return {ok:      res.ok,
+                    status:  res.status,
+                    url:     res.url,
+                    reqUrl:  url,
+                    opts:    opts,
+                    headers: {'ts-title':     res.headers.get('ts-title'),
+                              'ts-history':   res.headers.get('ts-history'),
+                              'ts-swap':      res.headers.get('ts-swap'),
+                              'ts-swap-push': res.headers.get('ts-swap-push'),
+                              'ts-location':  res.headers.get('ts-location')},
+                    content: content};
+          });
+        })
+        .catch(function(e) {
+          var error = (timedout ? 'timeout' :
+                       controller.signal.aborted ? 'abort' :
+                       'network');
+          throw {ok:      false,
+                 status:  0,
+                 url:     url,
+                 error:   error,
+                 cause:   e,
+                 content: error};
+        })
+        .finally(function() { clearTimeout(timer); });
 
-        return resolve({ok:      xhr.status >= 200 && xhr.status <= 299,
-                        status:  xhr.status,
-                        url:     xhr.responseURL,
-                        reqUrl:  url,
-                        xhr:     xhr,
-                        opts:    opts,
-                        headers: headers,
-                        content: xhr.responseText});
-
-        };
-
-        xhr.timeout = xhrTimeout;
-        xhr.ontimeout = function() {
-          return reject({ok:      false,
-                         status:  0,
-                         url:     url,
-                         content: "timeout"});
-        };
-
-        xhr.send(
-          /** @type {(ArrayBuffer|ArrayBufferView|Blob|Document|FormData|null|string|undefined)} */
-          (opts.body));
-      }),
-      xhr: xhr
-    };
+    return {promise: promise, controller: controller};
   }
 
 
@@ -1363,7 +1361,7 @@
     return {
       method:  req.method,
       data:    mergeParams(data, req.opts.data),
-      xhr:     {},
+      fetch:   {},
       headers: {
         'Accept':       'text/html+partial',
         'TS-URL':       location.pathname + location.search,
@@ -1417,8 +1415,8 @@
 
     var opts = {
       method:  method,
-      xhr: batch.reduce(function(x, req) {
-        return req.opts.xhr;
+      fetch: batch.reduce(function(init, req) {
+        return merge(init, req.opts.fetch);
       }, {}),
       headers: batch.reduce(function(h, req) {
         return mergeHeaders(h, req.opts.headers);
@@ -1435,12 +1433,12 @@
 
     var origins = batch.map(function(req) { return req.el; });
 
-    var executed = xhr(fullurl, opts);
+    var executed = request(fullurl, opts);
 
     origins.forEach(function (el) {
       el.setAttribute('aria-busy', 'true');
       el.classList.add(activeClass);
-      internalData(el)['active-xhr'] = executed.xhr;
+      internalData(el)['active-req'] = executed.controller;
     });
 
     return executed.promise
@@ -1449,12 +1447,8 @@
         onidle(() => origins.forEach(el => {
           el.removeAttribute('aria-busy');
           el.classList.remove('ts-active');
-          delete internalData(el)['active-xhr'];
+          delete internalData(el)['active-req'];
         }));
-
-        if (executed.xhr.status == 0 && executed.xhr.statusText == 'abort') {
-          return false;
-        }
 
         if (res.ok) {
           res = /** @type !Response */ (res);
@@ -1486,10 +1480,15 @@
         return res;
       })
       .catch(function(res) {
+        if (res.error == 'abort') {
+          // whoever aborted the request is responsible for element's state
+          return false;
+        }
+
         onidle(() => origins.forEach(el => {
           el.removeAttribute('aria-busy');
           el.classList.remove('ts-active');
-          delete internalData(el)['active-xhr'];
+          delete internalData(el)['active-req'];
         }));
 
         ERR('Error retrieving backend response', fullurl, res.error || res);
@@ -1526,19 +1525,19 @@
         }
 
         var strategy = getattr(req.el, 'ts-req-strategy') || 'queue';
-        var activeXHR = internalData(req.el)['active-xhr'];
-        if (strategy === 'first' && activeXHR) {
+        var activeReq = internalData(req.el)['active-req'];
+        if (strategy === 'first' && activeReq) {
           // prevent duplicate request
           return null;
         }
 
-        if (strategy === 'last' && activeXHR) {
+        if (strategy === 'last' && activeReq) {
           // abort active request to trigger a new one
-          activeXHR.abort();
-          delete internalData(req.el)['active-xhr'];
+          activeReq.abort();
+          delete internalData(req.el)['active-req'];
         }
 
-        // default behavior is to `ts-req-strategy='queue'` all XHR requests
+        // default behavior is to `ts-req-strategy='queue'` all requests
         return result;
       }))
       .then(function(res) {

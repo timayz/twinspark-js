@@ -15,7 +15,7 @@ desc: Search input with autocomplete from backend
   When autocomplete triggers a time-consuming operation (e.g. full-text search),
   the implementation above triggers numerous requests if the user types slow
   enough. If requests finish at different durations, an older request can
-  override the latest. To avoid this, we need to abort the XHR using
+  override the latest. To avoid this, we need to abort the request using
   <code>ts-req-strategy="last"</code>.
 </p>
 

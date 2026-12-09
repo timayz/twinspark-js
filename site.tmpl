@@ -17,7 +17,7 @@
 
   <link rel="stylesheet" type="text/css" href="{{ version . "vendor/spectre.min.css" }}">
   <link rel="stylesheet" type="text/css" href="{{ version . "static/custom.css" }}">
-  <script src="{{ version . "vendor/xhr-mock.js" }}"></script>
+  <script src="{{ version . "static/fetch-mock.js" }}"></script>
   <link rel="stylesheet" href="{{ version . "vendor/highlight-foundation.min.css" }}">
   <script src="{{ version . "vendor/highlight.min.js" }}"></script>
 
@@ -115,48 +115,51 @@
 
     (() => {
       var i = 0;
-      const origSend = XMLHttpRequest.prototype.send;
-      const origOpen = XMLHttpRequest.prototype.open;
+      // examples.js has set up a mock by now, so this wraps it
+      const origFetch = window.fetch;
 
-      XMLHttpRequest.prototype.send = function(body) {
-        this.requestBody = body;
-        origSend.apply(this, arguments);
-      };
-      XMLHttpRequest.prototype.open = function(method, url) {
-        this.addEventListener('load', function() {
-          window['debug-requests'].style.display = '';
-          document.querySelector('footer').style.paddingBottom = '40vh';
+      function show(method, url, requestBody, res, responseText) {
+        window['debug-requests'].style.display = '';
+        document.querySelector('footer').style.paddingBottom = '40vh';
 
-          var id = `debug${i++}`;
-          window['debug-timeline'].insertAdjacentHTML(
-            'afterbegin',
-            // this uses concat instead of single string to avoid whitespace
-            // between tags - and this causes a spacing in the underline
-            `<li><a style="cursor:pointer" rel="${id}" onclick="switchResponse('${id}')">` +
-            `<code><b>${method}</b> ${url}</code>` +
-            `</a></li>`
-          );
+        var id = `debug${i++}`;
+        window['debug-timeline'].insertAdjacentHTML(
+          'afterbegin',
+          // this uses concat instead of single string to avoid whitespace
+          // between tags - and this causes a spacing in the underline
+          `<li><a style="cursor:pointer" rel="${id}" onclick="switchResponse('${id}')">` +
+          `<code><b>${method}</b> ${url}</code>` +
+          `</a></li>`
+        );
 
-          var headers = '';
-          for (let k in this.res._headers) {
-            headers += `<tr><td><code>${k}</code></td> <td><code>${this.res._headers[k]}</code></td></tr>`
-          }
-          headers && (headers = `<div><b>Headers:</b> <table class=table>${headers}</table></div>`);
-          var body = this.requestBody && `<div><b>Body:</b> <pre><code>${escape(dedent(decode(this.requestBody)))}</code></pre></div>`;
-          window['debug-details'].insertAdjacentHTML(
-            'afterbegin',
-            `<div id="${id}" class="d-hide">
-                 <div><code>${this.status} <b>${method}</b> ${url} (${new Date().toTimeString().split(' ')[0]})</code></div>
-                 ${headers || ''}
-                 ${body || ''}
-                 <div><b>Response</b></div>
-                 <pre style="margin-top:0" class="xml"><code>${escape(dedent(this.responseText))}</code></pre>
-               </div>`
-          );
-          hljs.highlightElement(document.querySelector(`#${id} pre code`));
-          document.querySelector(`[rel="${id}"]`).click();
+        var headers = '';
+        res.headers.forEach((v, k) => {
+          headers += `<tr><td><code>${k}</code></td> <td><code>${v}</code></td></tr>`
         });
-        origOpen.apply(this, arguments);
+        headers && (headers = `<div><b>Headers:</b> <table class=table>${headers}</table></div>`);
+        var body = typeof requestBody == 'string' && requestBody &&
+            `<div><b>Body:</b> <pre><code>${escape(dedent(decode(requestBody)))}</code></pre></div>`;
+        window['debug-details'].insertAdjacentHTML(
+          'afterbegin',
+          `<div id="${id}" class="d-hide">
+               <div><code>${res.status} <b>${method}</b> ${url} (${new Date().toTimeString().split(' ')[0]})</code></div>
+               ${headers || ''}
+               ${body || ''}
+               <div><b>Response</b></div>
+               <pre style="margin-top:0" class="xml"><code>${escape(dedent(responseText))}</code></pre>
+             </div>`
+        );
+        hljs.highlightElement(document.querySelector(`#${id} pre code`));
+        document.querySelector(`[rel="${id}"]`).click();
+      }
+
+      window.fetch = function(url, init) {
+        return origFetch.apply(this, arguments).then(res => {
+          res.clone().text().then(text => {
+            show(init && init.method || 'GET', url, init && init.body, res, text);
+          });
+          return res;
+        });
       };
     })();
   </script>
