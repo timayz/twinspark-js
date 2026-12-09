@@ -1,5 +1,13 @@
 # ![TwinSpark](https://raw.githubusercontent.com/piranha/twinspark-js/main/www/static/twinspark-logo.svg)
 
+> [!NOTE]
+> This is not the official TwinSpark repository. It is an unofficial fork of
+> [sansolovyov/twinspark-js](https://github.com/sansolovyov/twinspark-js),
+> maintained separately, and its behaviour differs from the original where bugs
+> are fixed (see [PLAN.md](PLAN.md)). The documentation at
+> [twinspark.js.org](https://twinspark.js.org/) and the links below describe the
+> original project.
+
 Declarative enhancement for HTML: simple, composable, lean. It's main goal is to
 eliminate most of the logic from JS, while allowing to make a good interactive
 site.
