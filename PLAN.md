@@ -37,9 +37,14 @@ code; none has been reproduced yet, so each item starts with a failing test.
       `CHROMIUM_BIN=<chrome binary> ./headless-tests.js public`.
 - [x] Add the regression harness: `www/test/regress/`, run by
       `headless-tests.js` between the morph tests and the examples.
-- [ ] Check whether the suite covers XHR, history and morph. Write new tests
-      against the `XHRMock` API (`get`/`post`, `req`, `res`) so they carry
-      over when phase 1 swaps the mock.
+- [x] Check whether the suite covers XHR, history and morph (2026-12-09).
+      The examples test the happy path only: fragment swap, partial
+      response, triggers, `ts-req-before`, data and form collection,
+      targets, `ts-req-history` (pushed path only), `aria-busy`, actions,
+      children, scripts, JSON. Morph has its own page. Nothing covered
+      errors, timeout, `ts-req-strategy`, batching, push swaps, response
+      headers, redirects or back/forward; the transport PR adds tests for
+      errors, strategies, POST bodies and response headers.
 - [x] Add `--language_in ECMASCRIPT_2020` to `CCOPTS` in the Makefile, so the
       CI build rejects syntax the browser floor lacks (see Decisions). Not
       built locally (no Java here); the CI `types` job is the check.
@@ -53,7 +58,7 @@ Start with the transport switch, moved here from phase 5 now that `fetch` is
 allowed (see Decisions). Items 1, 4 and 5 then build on the new transport
 instead of patching XHR code that is about to go.
 
-- [ ] **`fetch` transport** **(behaviour change)**, as its own commit:
+- [x] **`fetch` transport** **(behaviour change)**, as its own commit:
   - Rewrite `xhr()` (447) on `fetch` + `AbortController`; keep the `Response`
     shape minus its `xhr` field.
   - Replace `opts.xhr` (457, 1366) with `RequestInit` options passed through
@@ -68,10 +73,20 @@ instead of patching XHR code that is about to go.
   - Done when the existing suite passes on the new mock. Changelog:
     `opts.xhr` and `response.xhr` are gone; they were undocumented but
     reachable from `ts-req-*` event handlers.
+  - Done differently from the above: the mock is `www/static/fetch-mock.js`
+    (ours, not vendored) and keeps the global name `XHRMock`; its responses
+    are plain objects, not `Response`, because the examples' tests wait 1 ms
+    and a real body read is slower; the request panel in `site.tmpl` wraps
+    `fetch`.
+  - The transport took most of item 1 with it: network errors and timeouts
+    reject with the typed result, and an abort ends quietly. The timeout
+    path has no automated test (the limit is page-wide, 5 s on the site); it
+    was checked by hand against a real server. It gets a test with
+    `ts-req-timeout` (phase 5), which is worth doing early for that reason.
 
 | # | Line | Problem | Fix |
 |---|------|---------|-----|
-| 1 | 463 | Network errors and aborts never settle the promise: no `ts-req-error`, element stuck with `aria-busy` and active class, `ts-req-strategy="first"` locks forever | On the `fetch` transport, reject with a typed result (`{ok: false, status: 0, error: 'network' \| 'abort' \| 'timeout'}`); time out with `setTimeout` + `abort()`, since `AbortSignal.timeout()` is above the floor; remove the dead abort check at 1455 |
+| 1 (done with the transport, except the timeout test) | 463 | Network errors and aborts never settle the promise: no `ts-req-error`, element stuck with `aria-busy` and active class, `ts-req-strategy="first"` locks forever | On the `fetch` transport, reject with a typed result (`{ok: false, status: 0, error: 'network' \| 'abort' \| 'timeout'}`); time out with `setTimeout` + `abort()`, since `AbortSignal.timeout()` is above the floor; remove the dead abort check at 1455 |
 | 4 | 1449-1453 | Idle cleanup can clear the state of a newer request on the same element | Clean up only if the element's active request is still this one (compare the stored `AbortController`); run cleanup synchronously, not in `onidle` |
 | 5 | 1528-1542 | Default `queue` strategy does not queue; responses can apply out of order | Chain requests per element on a stored promise **(behaviour change)** |
 | 2 | 85 | `req <url>` one-argument form throws (`this` in an arrow function) | Call the three-argument implementation directly instead of `this.dispatcher` |

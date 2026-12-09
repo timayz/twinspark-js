@@ -3,7 +3,7 @@ title: ts-req
 
 # `ts-req` {.text-center}
 
-`ts-req` will issue an XHR request to a server and then update a fragment of a
+`ts-req` will issue a request to a server and then update a fragment of a
 page with a response returned.
 
 There is one limitation - TwinSpark expects you to return a single element for

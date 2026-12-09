@@ -2,14 +2,135 @@
 
 XHRMock.get('/regress/network-error', () => Promise.reject(new Error('network error')));
 
-regress.failing('network error settles the request', async (box, t) => {
+regress('network error settles the request', async (box, t) => {
   mount(box, '<a href="/regress/network-error" ts-req>go</a>');
   var el = box.querySelector('a');
-  var errors = 0;
-  el.addEventListener('ts-req-error', _ => errors++);
+  var errors = [];
+  el.addEventListener('ts-req-error', e => errors.push(e.detail.response));
   el.click();
-  await t.delay(200);
-  t.eq('ts-req-error is sent', errors, 1);
+  await waitFor(() => errors.length);
+  await waitFor(() => !el.hasAttribute('aria-busy'));
+  t.eq('ts-req-error is sent', errors.length, 1);
+  t.eq('error kind', errors[0] && errors[0].error, 'network');
+  t.eq('status', errors[0] && errors[0].status, 0);
   t.assert('aria-busy is removed', !el.hasAttribute('aria-busy'));
   t.assert('active class is removed', !el.classList.contains('ts-active'));
+});
+
+
+XHRMock.get('/regress/status-500', {status: 500, body: '<p>oops</p>'});
+
+regress('non-2xx response is an error and is not swapped', async (box, t) => {
+  mount(box, '<a href="/regress/status-500" ts-req>go</a>');
+  var el = box.querySelector('a');
+  var errors = [];
+  el.addEventListener('ts-req-error', e => errors.push(e.detail.response));
+  el.click();
+  await waitFor(() => errors.length);
+  await waitFor(() => !el.hasAttribute('aria-busy'));
+  t.eq('ts-req-error is sent', errors.length, 1);
+  t.eq('status', errors[0] && errors[0].status, 500);
+  t.eq('content', errors[0] && errors[0].content, '<p>oops</p>');
+  t.eq('not swapped', el.textContent, 'go');
+  t.assert('aria-busy is removed', !el.hasAttribute('aria-busy'));
+});
+
+
+(function() {
+  var n = 0;
+  XHRMock.get('/regress/last', XHRMock.delay((req, res) => {
+    return res.status(200).body(`<a href="/regress/last" ts-req>response ${++n}</a>`);
+  }, 100));
+})();
+
+regress('strategy "last" aborts the active request silently', async (box, t) => {
+  mount(box, '<a href="/regress/last" ts-req ts-req-strategy="last">go</a>');
+  var el = box.querySelector('a');
+  var errors = 0;
+  box.addEventListener('ts-req-error', _ => errors++);
+  el.click();
+  await t.delay(40);
+  el.click();
+  await t.delay(40);
+  t.assert('still busy after abort', el.hasAttribute('aria-busy'));
+  await t.delay(300);
+  // the mock still answers an aborted request, so the second one gets 2
+  t.eq('only the last response is swapped',
+       box.querySelector('a').textContent, 'response 2');
+  t.eq('no ts-req-error', errors, 0);
+});
+
+
+(function() {
+  var n = 0;
+  XHRMock.get('/regress/first', XHRMock.delay((req, res) => {
+    return res.status(200).body(`<a href="/regress/first" ts-req>response ${++n}</a>`);
+  }, 100));
+})();
+
+regress('strategy "first" drops requests while one is active', async (box, t) => {
+  mount(box, '<a href="/regress/first" ts-req ts-req-strategy="first">go</a>');
+  var el = box.querySelector('a');
+  el.click();
+  await t.delay(40);
+  el.click();
+  await t.delay(300);
+  t.eq(box.querySelector('a').textContent, 'response 1');
+});
+
+
+XHRMock.post('/regress/post', (req, res) => {
+  return res.status(200).body(
+    `<form>${req.header('content-type')}|${req.body()}</form>`);
+});
+
+regress('POST form is sent urlencoded', async (box, t) => {
+  mount(box, `
+    <form method="post" action="/regress/post" ts-req>
+      <input name="a" value="1"><input name="b" value="x y">
+      <button>go</button>
+    </form>`);
+  box.querySelector('button').click();
+  await t.delay(100);
+  t.eq(box.querySelector('form').textContent,
+       'application/x-www-form-urlencoded|a=1&b=x+y');
+});
+
+
+XHRMock.get('/regress/fetch-opts', (req, res) => {
+  return res.status(200).body(
+    `<a>${req.init().credentials}|${req.header('accept')}</a>`);
+});
+
+regress('req.opts.fetch is passed to fetch', async (box, t) => {
+  mount(box, '<a href="/regress/fetch-opts" ts-req>go</a>');
+  var el = box.querySelector('a');
+  el.addEventListener('ts-req-before', e => {
+    e.detail.req.opts.fetch.credentials = 'include';
+  });
+  el.click();
+  await t.delay(100);
+  t.eq(box.querySelector('a').textContent, 'include|text/html+partial');
+});
+
+
+XHRMock.get('/regress/headers', {
+  body: '<p class="one">one swapped</p><p class="two">two swapped</p>',
+  headers: {'ts-swap-push': 'replace: #regress-headers-two <= .two',
+            'ts-history': '/regress/headers-pushed'}});
+
+regress('response headers are read', async (box, t) => {
+  var prev = location.href;
+  mount(box, `
+    <p class="one"><a href="/regress/headers" ts-req ts-target="parent p">go</a></p>
+    <p id="regress-headers-two">two</p>`);
+  box.querySelector('a').click();
+  await t.delay(100);
+  try {
+    t.eq('main swap', box.querySelector('.one').textContent, 'one swapped');
+    t.eq('ts-swap-push', box.querySelector('.two').textContent, 'two swapped');
+    t.eq('ts-history', location.pathname, '/regress/headers-pushed');
+  } finally {
+    history.replaceState(null, null, prev);
+  }
 });

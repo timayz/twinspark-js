@@ -77,3 +77,15 @@ function mount(box, html) {
   twinspark.activate(box);
   return box;
 }
+
+
+// Resolves when `cond()` is truthy or after `ms`; assert the condition after
+// it. For state which is updated at an unknown time (like in idle callback).
+function waitFor(cond, ms) {
+  var deadline = performance.now() + (ms || 2000);
+  return new Promise(function check(resolve) {
+    if (cond() || performance.now() > deadline)
+      return resolve();
+    setTimeout(check, 10, resolve);
+  });
+}

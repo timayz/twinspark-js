@@ -1,7 +1,7 @@
 {
   "name": "twinspark",
   "description": "Declarative enhancement for HTML",
-  "keywords": ["HTML", "AJAX", "XMLHttpRequest", "morph"],
+  "keywords": ["HTML", "AJAX", "fetch", "morph"],
   "version": "1.0",
   "homepage": "https://piranha.github.io/twinspark-js/",
   "bugs": {

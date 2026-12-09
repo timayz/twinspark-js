@@ -57,7 +57,7 @@
 ## Code example
 
 Explanation: click on an `a` element (which is enhanced with a
-[`ts-req`](api/ts-req/) attribute) issues an XHR request to a server. Then
+[`ts-req`](api/ts-req/) attribute) issues a request to a server. Then
 replaces the element with response from a server, and calls
 [`ts-req-after`](api/ts-req-after/), which is an [action](api/ts-action).
 
