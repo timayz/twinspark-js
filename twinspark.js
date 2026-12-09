@@ -1273,6 +1273,7 @@
         return pushedSwap(singleOrigin, reply, ctx);
       } catch(e) {
         console.error(e); // do not interrupt main line
+        return [];
       }
     });
 
@@ -1283,6 +1284,7 @@
           return headerSwap(header, singleOrigin, replyParent, ctx)
         } catch(e) {
           console.error(e); // do not interrupt main line
+          return [];
         }
       });
     }
@@ -1292,14 +1294,18 @@
     if (viaheader)
       swapped = swapped.concat(viaheader.flat());
     swapped = distinct(swapped);
-    swapped.forEach(function(el) {
-      processScripts(el);
-      activate(el);
-      autofocus(el);
-    });
-    setTimeout(function() {
-      ctx.tasks.forEach(function(func) { func(); });
-    }, 16);
+    try {
+      swapped.forEach(function(el) {
+        processScripts(el);
+        activate(el);
+        autofocus(el);
+      });
+    } finally {
+      // settle whatever happens, or elements are stuck in transition
+      setTimeout(function() {
+        ctx.tasks.forEach(function(func) { func(); });
+      }, 16);
+    }
 
     return swapped;
   }

@@ -101,7 +101,7 @@ one element for each strategy; link with a hash; SVG origin.
 
 | # | Line | Problem | Fix |
 |---|------|---------|-----|
-| 9 | 1267-1283 | A failed push swap returns `undefined` into `flatMap`; `processScripts(undefined)` throws, elements swapped after the failed one are not activated (the main swap comes first and still is), settle tasks never run | Return `[]` from the `catch` blocks; schedule `ctx.tasks` in a `finally` |
+| 9 (done) | 1267-1283 | A failed push swap returns `undefined` into `flatMap`; `processScripts(undefined)` throws, elements swapped after the failed one are not activated (the main swap comes first and still is), settle tasks never run | Return `[]` from the `catch` blocks; schedule `ctx.tasks` in a `finally` |
 | 10 | 1209 | `ts-swap-push` header cannot use `morph-all` | Anchor the regex and allow hyphens: `/^\s*([\w-]+)\s*:(.+)<=(.+)$/` |
 | 11 | 1291-1294 | Every morph re-runs all inline scripts in the target and re-fires `load` triggers on unchanged elements | Track inserted nodes in the morph context; run scripts and `load` only for those |
 | 12 | 939 | Edited textarea keeps its old text after morph | `syncattr(target, reply, 'value', true)` |
