@@ -1,0 +1,79 @@
+/* Regression test helpers, on top of tinytest */
+
+// regress(name, async (box, t) => {...}) - `box` is an empty element in the
+// work area, `t` is tinytest's api (`t.assert`, `t.eq`, `t.delay`). Use
+// `mount(box, html)` to fill and activate it.
+//
+// regress.failing(...) is for a bug which is reproduced, but not fixed yet:
+// it passes while the test inside fails and fails once it starts passing, so
+// the fix has to turn it into a plain `regress`.
+window.regress = (function() {
+  var TESTS = [];
+
+  function workArea() {
+    return document.getElementById('work-area');
+  }
+
+  function wrap(testfn) {
+    return async function(t) {
+      var box = document.createElement('div');
+      workArea().appendChild(box);
+      try {
+        await testfn(box, t);
+      } finally {
+        box.remove();
+      }
+    };
+  }
+
+  // same api as tinytest's, but only records results
+  function recorder(t) {
+    var results = [];
+    return {
+      delay: t.delay,
+      assert: function() {
+        results.push(!!arguments[arguments.length - 1]);
+      },
+      eq: function() {
+        var len = arguments.length;
+        results.push(arguments[len - 2] == arguments[len - 1]);
+      },
+      results: results,
+    };
+  }
+
+  function regress(name, testfn) {
+    TESTS.push({name: name, func: wrap(testfn)});
+  }
+
+  regress.failing = function(name, testfn) {
+    TESTS.push({
+      name: name + ' (known failure)',
+      func: wrap(async function(box, t) {
+        var rec = recorder(t);
+        var failed = false;
+        try {
+          await testfn(box, rec);
+        } catch(e) {
+          failed = true;
+        }
+        failed = failed || rec.results.some(r => !r);
+        t.assert('still fails; if it is fixed, change regress.failing to regress',
+                 failed);
+      })
+    });
+  };
+
+  window.addEventListener('load', function() {
+    setTimeout(() => tt.test(TESTS, {sync: true}), 100);
+  });
+
+  return regress;
+})();
+
+
+function mount(box, html) {
+  box.innerHTML = html;
+  twinspark.activate(box);
+  return box;
+}

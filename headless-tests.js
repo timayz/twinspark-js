@@ -130,6 +130,7 @@ function iff(path) {
   var base = 'http://localhost:' + server.address().port;
 
   var success = await runTests(browser, base, '/test/morph/', false) &&
+      await runTests(browser, base, '/test/regress/', false) &&
       await runTests(browser, base, '/examples/', true);
   console.log(success ? GREEN : RED,
               `${indicator(success)} ALL TESTS DONE, SUCCESS: ${success}`);
