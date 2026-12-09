@@ -92,7 +92,7 @@ instead of patching XHR code that is about to go.
 | 2 (done) | 85 | `req <url>` one-argument form throws (`this` in an arrow function) | Call the three-argument implementation directly instead of `this.dispatcher` |
 | 3 | 15-17, 1451, 1491 | `data-insert-class`, `data-remove-class`, `data-active-class` are never read; cleanup removes hard-coded `'ts-active'` | Read camelCase dataset keys; use `activeClass` in cleanup |
 | 6 | 1432, 1466 | URLs with `#fragment`: false redirect detection swaps the whole body; query string appended after the hash | Split off the hash before building `fullurl`; compare URLs without fragments |
-| 7 | 1512 | `executeReqs(makeReq(el, null))` throws | Use `req.event?.detail?.originalTarget ?? req.event?.target` |
+| 7 (done) | 1512 | `executeReqs(makeReq(el, null))` throws | Use `req.event?.detail?.originalTarget ?? req.event?.target` |
 | 8 | 330 | `elid` throws on SVG elements and only replaces the first space | Use `el.getAttribute('class')` and `split(/\s+/).join('.')` |
 
 Tests: simulated network failure, abort, timeout; two overlapping requests on

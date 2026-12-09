@@ -205,3 +205,16 @@ regress('action "req" works with only a URL', async (box, t) => {
   await t.delay(100);
   t.eq(box.querySelector('a').textContent, 'done');
 });
+
+
+XHRMock.get('/regress/no-event', {body: '<a>done</a>'});
+
+regress('request made from JS without an event', async (box, t) => {
+  mount(box, '<a href="/regress/no-event">go</a>');
+  var el = box.querySelector('a');
+  var target;
+  el.addEventListener('ts-req-before', e => target = e.detail.originalTarget);
+  await twinspark.executeReqs(twinspark.makeReq(el, null, false));
+  t.eq('swapped', box.querySelector('a').textContent, 'done');
+  t.eq('originalTarget', target, undefined);
+});

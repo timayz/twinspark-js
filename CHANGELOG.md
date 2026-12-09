@@ -36,3 +36,5 @@ Changes in this fork since it diverged from
   arrives, before it is swapped, and not some time later. The page stored in
   history for the Back button no longer contains them.
 - The `req` action works with only a URL (`req /url`); it threw before.
+- `twinspark.executeReqs(twinspark.makeReq(el, null))` works; it threw without
+  an event.
