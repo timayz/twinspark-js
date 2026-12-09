@@ -327,8 +327,10 @@
     if (el.id)
       return el.id;
     var tag = el.tagName.toLowerCase();
-    if (el.className)
-      return tag + '.' + el.className.replace(' ', '.');
+    // `className` of an SVG element is not a string
+    var cls = (el.getAttribute('class') || '').trim();
+    if (cls)
+      return tag + '.' + cls.split(/\s+/).join('.');
     return tag;
   }
 

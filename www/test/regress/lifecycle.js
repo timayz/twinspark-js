@@ -218,3 +218,27 @@ regress('request made from JS without an event', async (box, t) => {
   t.eq('swapped', box.querySelector('a').textContent, 'done');
   t.eq('originalTarget', target, undefined);
 });
+
+
+XHRMock.get('/regress/origin', (req, res) => {
+  return res.status(200).body(`<p id="regress-origin">${req.header('ts-origin')}</p>`);
+});
+
+regress('TS-Origin of an element with several classes', async (box, t) => {
+  mount(box, `
+    <a class="one two  three" href="/regress/origin" ts-req ts-target="#regress-origin">go</a>
+    <p id="regress-origin">waiting</p>`);
+  box.querySelector('a').click();
+  await t.delay(100);
+  t.eq(box.querySelector('p').textContent, 'a.one.two.three');
+});
+
+regress('request from an SVG element', async (box, t) => {
+  mount(box, `
+    <svg class="one two" ts-req="/regress/origin" ts-target="#regress-origin"
+         ts-trigger="click" width="10" height="10"></svg>
+    <p id="regress-origin">waiting</p>`);
+  box.querySelector('svg').dispatchEvent(new Event('click', {bubbles: true}));
+  await t.delay(100);
+  t.eq(box.querySelector('p').textContent, 'svg.one.two');
+});

@@ -38,3 +38,6 @@ Changes in this fork since it diverged from
 - The `req` action works with only a URL (`req /url`); it threw before.
 - `twinspark.executeReqs(twinspark.makeReq(el, null))` works; it threw without
   an event.
+- Requests from, or targeting, SVG elements work; they threw before. `TS-
+  Origin` and `TS-Target` headers of an element with three or more classes
+  join all of them with dots (`a.one.two.three`, not `a.one.two three`).
