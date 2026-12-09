@@ -49,3 +49,4 @@ Changes in this fork since it diverged from
 - A `ts-swap-push` which fails (its target is not on the page) no longer
   breaks the rest of the response: other swapped elements are activated,
   transitions settle and no `ts-req-error` is sent.
+- The `ts-swap-push` header accepts the `morph-all` strategy.
