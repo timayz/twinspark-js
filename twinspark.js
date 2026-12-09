@@ -1505,7 +1505,13 @@
 
   function doReqBatch(reqs) {
     reqs = Array.isArray(reqs) ? reqs : [reqs];
-    return Promise
+
+    // resolved when this batch is done, the next request of every element in
+    // a batch is waiting for that
+    var finish;
+    var finished = new Promise(function(resolve) { finish = resolve; });
+
+    var result = Promise
       .all(reqs.map(function(req) {
         req.opts = makeOpts(req);
 
@@ -1539,13 +1545,29 @@
           delete internalData(req.el)['active-req'];
         }
 
-        // default behavior is to `ts-req-strategy='queue'` all requests
+        if (strategy === 'queue') {
+          // wait until previous request of this element is done
+          var data = internalData(req.el);
+          var previous = data['req-queue'];
+          data['req-queue'] = finished;
+          finished.then(function() {
+            if (data['req-queue'] === finished)
+              delete data['req-queue'];
+          });
+          if (previous) {
+            return previous.then(function() { return result; });
+          }
+        }
+
         return result;
       }))
       .then(function(res) {
         return res.filter(function(req) { return !!req; });
       })
       .then(_doReqBatch);
+
+    result.then(finish, finish);
+    return result;
   }
 
   // Batch Request Queue

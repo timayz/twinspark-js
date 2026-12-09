@@ -88,7 +88,7 @@ instead of patching XHR code that is about to go.
 |---|------|---------|-----|
 | 1 (done with the transport, except the timeout test) | 463 | Network errors and aborts never settle the promise: no `ts-req-error`, element stuck with `aria-busy` and active class, `ts-req-strategy="first"` locks forever | On the `fetch` transport, reject with a typed result (`{ok: false, status: 0, error: 'network' \| 'abort' \| 'timeout'}`); time out with `setTimeout` + `abort()`, since `AbortSignal.timeout()` is above the floor; remove the dead abort check at 1455 |
 | 4 (done) | 1449-1453 | Idle cleanup can clear the state of a newer request on the same element | Clean up only if the element's active request is still this one (compare the stored `AbortController`); run cleanup synchronously, not in `onidle` |
-| 5 | 1528-1542 | Default `queue` strategy does not queue; responses can apply out of order | Chain requests per element on a stored promise **(behaviour change)** |
+| 5 (done) | 1528-1542 | Default `queue` strategy does not queue; responses can apply out of order | Chain requests per element on a stored promise **(behaviour change)** |
 | 2 | 85 | `req <url>` one-argument form throws (`this` in an arrow function) | Call the three-argument implementation directly instead of `this.dispatcher` |
 | 3 | 15-17, 1451, 1491 | `data-insert-class`, `data-remove-class`, `data-active-class` are never read; cleanup removes hard-coded `'ts-active'` | Read camelCase dataset keys; use `activeClass` in cleanup |
 | 6 | 1432, 1466 | URLs with `#fragment`: false redirect detection swaps the whole body; query string appended after the hash | Split off the hash before building `fullurl`; compare URLs without fragments |
