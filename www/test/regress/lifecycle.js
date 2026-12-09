@@ -162,3 +162,36 @@ regress('finished request leaves the state of a newer one alone', async (box, t)
   t.assert('aria-busy is removed', !el.hasAttribute('aria-busy'));
   t.assert('active class is removed', !el.classList.contains('ts-active'));
 });
+
+
+(function() {
+  var n = 0;
+  window.regressQueueLog = [];
+  XHRMock.get('/regress/queue', (req, res) => {
+    var i = ++n;
+    regressQueueLog.push('request ' + i);
+    // the first response is the slowest
+    return new Promise(resolve => setTimeout(() => {
+      regressQueueLog.push('response ' + i);
+      resolve(res.status(200).body(`<p id="regress-queue">${i}</p>`));
+    }, i == 1 ? 200 : 20));
+  });
+})();
+
+regress('strategy "queue" sends a request after the previous one is done', async (box, t) => {
+  mount(box, `
+    <a href="/regress/queue" ts-req ts-target="#regress-queue">go</a>
+    <p id="regress-queue">waiting</p>`);
+  var el = box.querySelector('a');
+  el.click();
+  await t.delay(30);
+  el.click();
+  await t.delay(30);
+  el.click();
+  await waitFor(() => regressQueueLog.length == 6);
+  t.eq('order', regressQueueLog.join(', '),
+       'request 1, response 1, request 2, response 2, request 3, response 3');
+  t.eq('last response is shown', box.querySelector('p').textContent, '3');
+  await waitFor(() => !el.hasAttribute('aria-busy'));
+  t.assert('aria-busy is removed', !el.hasAttribute('aria-busy'));
+});

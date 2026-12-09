@@ -22,6 +22,11 @@ Changes in this fork since it diverged from
   The `response` of `ts-req-error` has `status: 0` and `error` set to
   `network` or `timeout`.
 
+- **Breaking:** `ts-req-strategy="queue"`, the default, now queues: a request
+  is sent after the previous request of the same element is done. Before,
+  requests were sent right away, and a slow response could overwrite a newer
+  one. Use different elements for requests which have to run in parallel.
+
 ### Fixed
 
 - A request which finishes while a newer one is running on the same element
