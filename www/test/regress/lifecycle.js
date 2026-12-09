@@ -195,3 +195,13 @@ regress('strategy "queue" sends a request after the previous one is done', async
   await waitFor(() => !el.hasAttribute('aria-busy'));
   t.assert('aria-busy is removed', !el.hasAttribute('aria-busy'));
 });
+
+
+XHRMock.get('/regress/action-req', {body: '<a>done</a>'});
+
+regress('action "req" works with only a URL', async (box, t) => {
+  mount(box, '<a href="#" ts-action="prevent, req /regress/action-req">go</a>');
+  box.querySelector('a').click();
+  await t.delay(100);
+  t.eq(box.querySelector('a').textContent, 'done');
+});

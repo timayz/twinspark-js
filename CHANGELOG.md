@@ -35,3 +35,4 @@ Changes in this fork since it diverged from
 - `aria-busy` and the active class are removed as soon as the response
   arrives, before it is swapped, and not some time later. The page stored in
   history for the Back button no longer contains them.
+- The `req` action works with only a URL (`req /url`); it threw before.
