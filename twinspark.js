@@ -6,7 +6,10 @@
 
   /// Config
 
-  function cget(name, def) { return script && script.dataset[name] || def; }
+  // `name` is a name of an attribute without `data-`: `insert-class`
+  function cget(name, def) {
+    return script && script.getAttribute('data-' + name) || def;
+  }
   function iget(name, def) { return parseInt(cget(name, def), 10); }
 
   var reqTimeout    = iget('timeout', '3000');

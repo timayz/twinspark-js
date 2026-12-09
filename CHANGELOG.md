@@ -44,3 +44,5 @@ Changes in this fork since it diverged from
 - A request to a URL with a fragment (`/page#section`) swaps its target and
   not the whole `<body>`, and data of a GET request goes to the query string
   and not after the fragment.
+- Settings `data-insert-class`, `data-remove-class` and `data-active-class`
+  are read; they were ignored and the default classes were always used.

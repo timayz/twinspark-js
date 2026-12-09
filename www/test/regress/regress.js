@@ -89,3 +89,30 @@ function waitFor(cond, ms) {
     setTimeout(check, 10, resolve);
   });
 }
+
+
+// Loads twinspark with its own settings (`data-*` attributes of its script) in
+// an iframe with `html` as a body, resolves with a document of that iframe.
+// Requests made there are served by `XHRMock` of this page.
+function frame(box, attrs, html) {
+  attrs = Object.assign({history: 0}, attrs);
+  var iframe = document.createElement('iframe');
+  iframe.src = 'frame.html';
+  return new Promise(resolve => {
+    iframe.onload = () => {
+      var win = iframe.contentWindow;
+      var doc = win.document;
+      win.fetch = window.fetch;
+      doc.body.innerHTML = html;
+
+      var script = doc.createElement('script');
+      script.src = document.querySelector('script[src*="static/twinspark.js"]').src;
+      for (var k in attrs) {
+        script.setAttribute('data-' + k, attrs[k]);
+      }
+      script.onload = () => resolve(doc);
+      doc.head.appendChild(script);
+    };
+    box.appendChild(iframe);
+  });
+}
