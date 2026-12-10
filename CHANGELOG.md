@@ -68,3 +68,6 @@ Changes in this fork since it diverged from
 - Going Back or Forward to a page which is not stored anymore (see `data-
   history`) reloads it; the URL changed and the content of another page stayed
   on screen.
+- The title of a response (`ts-title` header or `<title>`) is applied when its
+  URL is pushed or replaced in history, and restored on Back and Forward; it
+  was ignored.

@@ -171,3 +171,48 @@ regress('Back to a page which is not stored anymore reloads it', async (box, t) 
   t.assert('from its URL',
            iframe.contentWindow.location.pathname.endsWith('/test/regress/frame.html'));
 });
+
+
+XHRMock.get('/regress/title-one', {
+  body: regressHistoryPage('title', 'one', 'two'),
+  headers: {'ts-title': 'One'}});
+XHRMock.get('/regress/title-two', {
+  body: '<title>Two</title>' + regressHistoryPage('title', 'two')});
+
+regress('title is set for a pushed page and restored with it', async (box, t) => {
+  var doc = await frame(box, {history: 20}, regressHistoryPage('title', 'start', 'one'));
+  var win = doc.defaultView;
+  var shown = () => doc.querySelector('b').textContent;
+  var start = doc.title;
+
+  doc.querySelector('a').click();
+  await waitFor(() => shown() == 'one');
+  t.eq('from ts-title header', doc.title, 'One');
+  doc.querySelector('a').click();
+  await waitFor(() => shown() == 'two');
+  t.eq('from <title> of a response', doc.title, 'Two');
+
+  win.history.back();
+  await waitFor(() => shown() == 'one');
+  t.eq('back', doc.title, 'One');
+  win.history.back();
+  await waitFor(() => shown() == 'start');
+  t.eq('back to the first page', doc.title, start);
+  win.history.forward();
+  await waitFor(() => shown() == 'one');
+  t.eq('forward', doc.title, 'One');
+});
+
+
+XHRMock.get('/regress/title-replace', {
+  body: '<a>done</a>',
+  headers: {'ts-title': 'Replaced'}});
+
+regress('title is set when URL is replaced', async (box, t) => {
+  var doc = await frame(box, {history: 20},
+                        '<a href="/regress/title-replace" ts-req ts-req-history="replace">go</a>');
+  doc.querySelector('a').click();
+  await waitFor(() => doc.querySelector('a').textContent == 'done');
+  t.eq('url', doc.defaultView.location.pathname, '/regress/title-replace');
+  t.eq('title', doc.title, 'Replaced');
+});
