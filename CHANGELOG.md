@@ -105,3 +105,8 @@ Changes in this fork since it diverged from
   no longer matches the element it is on, only its ancestors.
 - Morph is faster on content with many siblings: about twice on a page of
   mixed elements, about a third on a large table.
+- A swap which fails is reported as an error of swapping: `ts-req-error` has
+  the response in `detail.response` and the error in `detail.exception`; the
+  exception used to be in place of the response. A request which can not be
+  made (its target is not on a page) is reported, with `ts-req-error`; it
+  failed silently.
