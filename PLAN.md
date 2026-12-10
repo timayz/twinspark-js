@@ -173,6 +173,11 @@ fix rather than document wherever both are possible.
       of per sibling per reply node.
 - [ ] **Target modifiers**: fix `parent` (matches self) and `child`/`sibling`
       (match any descendant). **(behaviour change)**
+      `parent` is done (2026-12-09). `child` and `sibling` are left as they
+      are, to be decided: the docs describe exactly what they do ("searches
+      downwards from the current element", "from the parent element"), and
+      the examples depend on it (`sibling .primary` in the push example
+      targets an element inside a sibling, not a sibling).
 - [x] **Action parser** (1788): treat all whitespace as a separator; report
       unclosed quotes.
 

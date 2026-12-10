@@ -22,8 +22,8 @@ parent element, or a sibling, or a complete separate part of the page.
   useful with `inherit`: you can put `ts-target="target"` somewhere and then all
   children `ts-target="inherit"` will point at the `target` element.
 - CSS selector with no modifiers means "search from document root"
-- `parent` modifier searches upwards from the current element for a matching
-  element
+- `parent` modifier searches upwards from the parent of the current element
+  for a matching element (it never matches the current element itself)
 - `child` modifier searches downwards from the current element for a matching
   element
 - `sibling` modifier searches downwards from the parent element for a matching

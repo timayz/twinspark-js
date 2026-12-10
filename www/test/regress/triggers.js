@@ -243,3 +243,15 @@ regress('unclosed quote in an action is reported', async (box, t) => {
   t.assert('with the action', errors[0] && errors[0].includes("log 'hello world"));
   t.eq('parsed as if it was closed', parsed[0].commands[0].args.join('|'), 'hello world');
 });
+
+
+regress('target modifier "parent" does not match the element itself', async (box, t) => {
+  mount(box, `
+    <div class="outer">
+      <div class="inner"><span></span></div>
+    </div>`);
+  var inner = box.querySelector('.inner');
+  t.eq('from an element which matches', twinspark.query(inner, 'parent div').className, 'outer');
+  t.eq('from an element which does not',
+       twinspark.query(box.querySelector('span'), 'parent div').className, 'inner');
+});

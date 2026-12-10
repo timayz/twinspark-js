@@ -808,7 +808,8 @@
     }
 
     if (sel.slice(0, 7) == 'parent ') {
-      return el.closest(sel.slice(7));
+      // `closest` starts with an element itself, which is not its own parent
+      return el.parentElement && el.parentElement.closest(sel.slice(7));
     }
 
     if (sel.slice(0, 6) == 'child ') {
