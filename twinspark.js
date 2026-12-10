@@ -1022,16 +1022,6 @@
       }
     }
 
-    function intersection(setA, setB) {
-      const _intersection = new Set();
-      for (const elem of setB) {
-        if (setA.has(elem)) {
-          _intersection.add(elem);
-        }
-      }
-      return _intersection;
-    }
-
     function isSimilar(node1, node2) {
       return (node1 &&
               node2 &&
