@@ -55,14 +55,51 @@ regress('trigger modifier "changed" on an input without a name', async (box, t) 
   text.value = 'ab';
   keyup(text);
   keyup(text);
+  await t.delay(50); // actions are not run right away
   t.eq('text input, value changed twice', regressCounts['changed-text'], 2);
 
   checkbox.click();
   checkbox.dispatchEvent(new Event('click'));
   checkbox.click();
+  await t.delay(50);
   t.eq('checkbox, checked changed twice', regressCounts['changed-checkbox'], 2);
 
   keyup(div);
   keyup(div);
+  await t.delay(50);
   t.eq('element without a value, modifier does nothing', regressCounts['changed-div'], 2);
+});
+
+
+regress('"once" of one trigger does not turn off another', async (box, t) => {
+  mount(box, '<a href="#" ts-trigger="click once, mouseover" ts-action="prevent, regresscount once">go</a>');
+  var el = box.querySelector('a');
+  var mouseover = () => el.dispatchEvent(new Event('mouseover'));
+
+  el.click();
+  mouseover();
+  mouseover();
+  el.click();
+  await t.delay(50); // actions are not run right away
+  t.eq('one click and two mouseovers', regressCounts.once, 3);
+
+  twinspark.activate(box);
+  el.click();
+  mouseover();
+  await t.delay(50);
+  t.eq('"once" is still used up after activating again', regressCounts.once, 4);
+});
+
+regress('"delay" of one trigger does not cancel another', async (box, t) => {
+  mount(box, '<a href="#" ts-trigger="keyup delay 50, mouseover delay 50" ts-action="regresscount delay">go</a>');
+  var el = box.querySelector('a');
+  el.dispatchEvent(new Event('keyup'));
+  el.dispatchEvent(new Event('mouseover'));
+  await t.delay(150);
+  t.eq('both fire', regressCounts.delay, 2);
+
+  el.dispatchEvent(new Event('keyup'));
+  el.dispatchEvent(new Event('keyup'));
+  await t.delay(150);
+  t.eq('the same trigger is still debounced', regressCounts.delay, 3);
 });

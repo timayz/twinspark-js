@@ -76,3 +76,6 @@ Changes in this fork since it diverged from
   empty; `empty` fired on every change of children and `notempty` never.
 - The `changed` modifier of a trigger works on an input without a `name`; such
   a trigger never fired.
+- Triggers of one element no longer share the state of their modifiers: `once`
+  of one trigger does not turn off the others, and `delay` of one does not
+  cancel another.
