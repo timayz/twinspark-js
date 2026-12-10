@@ -729,17 +729,17 @@
                 html:  document.body.innerHTML,
                 title: document.title};
     try {
-      sessionStorage.setItem(LEFT_PAGE, JSON.stringify(data));
+      window.sessionStorage.setItem(LEFT_PAGE, JSON.stringify(data));
     } catch(e) {
       // too big, or storage is off: maybe IndexedDB will make it
-      try { sessionStorage.removeItem(LEFT_PAGE); } catch(_) {}
+      try { window.sessionStorage.removeItem(LEFT_PAGE); } catch(_) {}
     }
     storeState(data);
   }
 
   function loadLeftPage(url) {
     try {
-      var data = JSON.parse(sessionStorage.getItem(LEFT_PAGE));
+      var data = JSON.parse(window.sessionStorage.getItem(LEFT_PAGE));
       return data && data.url == url ? data : null;
     } catch(e) {
       return null;
