@@ -100,25 +100,33 @@ function waitFor(cond, ms) {
 // Requests made there are served by `XHRMock` of this page. `setup` is called
 // with a window of that iframe before twinspark is loaded.
 function frame(box, attrs, html, setup) {
-  attrs = Object.assign({history: 0}, attrs);
   var iframe = document.createElement('iframe');
   iframe.src = 'frame.html';
   return new Promise(resolve => {
-    iframe.onload = () => {
-      var win = iframe.contentWindow;
-      var doc = win.document;
-      win.fetch = window.fetch;
-      doc.body.innerHTML = html;
-      setup && setup(win);
-
-      var script = doc.createElement('script');
-      script.src = document.querySelector('script[src*="static/twinspark.js"]').src;
-      for (var k in attrs) {
-        script.setAttribute('data-' + k, attrs[k]);
-      }
-      script.onload = () => resolve(doc);
-      doc.head.appendChild(script);
-    };
+    iframe.addEventListener('load', () => {
+      resolve(frameLoad(iframe, attrs, html, setup));
+    }, {once: true});
     box.appendChild(iframe);
+  });
+}
+
+// What `frame` does to a page which is loaded in an iframe. Also for a page
+// an iframe has navigated to.
+function frameLoad(iframe, attrs, html, setup) {
+  attrs = Object.assign({history: 0}, attrs);
+  var win = iframe.contentWindow;
+  var doc = win.document;
+  win.fetch = window.fetch;
+  doc.body.innerHTML = html;
+  setup && setup(win);
+
+  var script = doc.createElement('script');
+  script.src = document.querySelector('script[src*="static/twinspark.js"]').src;
+  for (var k in attrs) {
+    script.setAttribute('data-' + k, attrs[k]);
+  }
+  return new Promise(resolve => {
+    script.onload = () => resolve(doc);
+    doc.head.appendChild(script);
   });
 }

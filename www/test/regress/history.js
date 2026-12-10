@@ -272,3 +272,53 @@ regress('pages pushed in a row do not push each other out of storage', async (bo
   t.eq('pages which were left by those pushes are stored', stored.join(', '),
        '/regress/limit-one, /test/regress/frame.html');
 });
+
+
+function regressDeleteStoredPage(url) {
+  return new Promise(resolve => {
+    var open = indexedDB.open('twinspark', 1);
+    open.onsuccess = () => {
+      var tx = open.result.transaction('twinspark', 'readwrite');
+      tx.objectStore('twinspark').delete(url);
+      tx.oncomplete = () => {
+        open.result.close();
+        resolve();
+      };
+    };
+  });
+}
+
+// a URL which is really there, to come back to it after leaving
+XHRMock.get('/test/regress/frame.html?left=one', {
+  body: '<div id="page"><b>one</b></div>',
+  headers: {'ts-title': 'One'}});
+
+regress('page is restored after leaving it for another one and coming back', async (box, t) => {
+  var doc = await frame(box, {history: 20}, `
+    <div id="page"><b>start</b>
+      <a href="/test/regress/frame.html?left=one" ts-req ts-req-history ts-target="#page">next</a>
+    </div>`);
+  var iframe = doc.defaultView.frameElement;
+  var loaded = () => new Promise(resolve => iframe.addEventListener('load', resolve, {once: true}));
+
+  doc.querySelector('a').click();
+  await waitFor(() => doc.querySelector('b').textContent == 'one');
+
+  var away = loaded();
+  iframe.contentWindow.location.href = '/test/regress/frame.html?away';
+  await away;
+  // writing to IndexedDB while a page is unloaded works now and then, and
+  // this is about what happens when it does not
+  await regressDeleteStoredPage('/test/regress/frame.html?left=one');
+
+  var back = loaded();
+  iframe.contentWindow.history.back();
+  await back;
+  t.eq('came back', iframe.contentWindow.location.search, '?left=one');
+
+  // the page as a server gives it: empty
+  doc = await frameLoad(iframe, {history: 20}, '');
+  await waitFor(() => doc.querySelector('b'));
+  t.eq('content', doc.body.textContent.trim(), 'one');
+  t.eq('title', doc.title, 'One');
+});

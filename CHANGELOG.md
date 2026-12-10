@@ -117,3 +117,7 @@ Changes in this fork since it diverged from
   `skip` worked), and makes a response with an error status be swapped,
   without `ts-req-error`: a form can come back with its validation errors and
   status 422.
+- Coming Back to a page after leaving it for another site restores it
+  reliably: it is stored in `sessionStorage` on `pagehide`, since a write to
+  IndexedDB during unload was often lost. `beforeunload` is not used anymore,
+  which keeps a page eligible for the back/forward cache.
