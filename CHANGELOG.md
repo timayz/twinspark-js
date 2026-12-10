@@ -87,3 +87,6 @@ Changes in this fork since it diverged from
   event does not bubble.
 - Triggers `outside` and `windowScroll` stop when their element is removed
   from a page, and are not doubled when it is activated again.
+- Pages stored for Back and Forward are no longer deleted in excess when two
+  URLs are pushed close together; with a low `data-history` every stored page
+  could be deleted.

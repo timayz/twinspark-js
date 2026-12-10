@@ -643,28 +643,38 @@
 
   /// History
 
-  async function deleteOverLimit(db) {
-    let store = idbStore(db);
-    let count = await reqpromise(store.count());
-    console.debug('PAGES IN STORAGE', count);
-    var toremove = count - historyLimit;
-    if (toremove <= 0)
-      return;
+  // Counts and deletes in a single transaction. Two calls in a row would
+  // otherwise count the same pages and delete twice as much as needed.
+  /** @type {function(Object): !Promise} */
+  function deleteOverLimit(db) {
+    var store = idbStore(db, {write: true});
+    var count = store.count();
 
-    store = idbStore(db, {write: true});
-    let req = store.index('time').openCursor();
+    count.onsuccess = function() {
+      console.debug('PAGES IN STORAGE', count.result);
+      var toremove = count.result - historyLimit;
+      if (toremove <= 0)
+        return;
 
-    // This API is like an abyss looking at me. `onsuccess` will be called
-    // every time you call `cursor.continue()`.
-    req.onsuccess = function(_) {
-      var cursor = req.result;
-      if (cursor) {
-        cursor.delete();
-        if (--toremove > 0) {
-          cursor.continue();
+      let req = store.index('time').openCursor();
+
+      // This API is like an abyss looking at me. `onsuccess` will be called
+      // every time you call `cursor.continue()`.
+      req.onsuccess = function(_) {
+        var cursor = req.result;
+        if (cursor) {
+          cursor.delete();
+          if (--toremove > 0) {
+            cursor.continue();
+          }
         }
       }
-    }
+    };
+
+    return new Promise(function(resolve) {
+      store.transaction.oncomplete = resolve;
+      store.transaction.onabort = resolve;
+    });
   }
 
   function pageUrl() {
