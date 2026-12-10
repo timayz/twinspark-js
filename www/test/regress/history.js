@@ -216,3 +216,59 @@ regress('title is set when URL is replaced', async (box, t) => {
   t.eq('url', doc.defaultView.location.pathname, '/regress/title-replace');
   t.eq('title', doc.title, 'Replaced');
 });
+
+
+// Pages twinspark has stored for Back and Forward, oldest first
+function regressStoredPages() {
+  return new Promise(resolve => {
+    var open = indexedDB.open('twinspark', 1);
+    open.onsuccess = () => {
+      var req = open.result.transaction('twinspark').objectStore('twinspark')
+          .index('time').getAll();
+      req.onsuccess = () => {
+        open.result.close();
+        resolve(req.result);
+      };
+    };
+  });
+}
+
+function regressStorePages(pages) {
+  return new Promise(resolve => {
+    var open = indexedDB.open('twinspark', 1);
+    open.onsuccess = () => {
+      var tx = open.result.transaction('twinspark', 'readwrite');
+      pages.forEach(page => tx.objectStore('twinspark').put(page));
+      tx.oncomplete = () => {
+        open.result.close();
+        resolve();
+      };
+    };
+  });
+}
+
+XHRMock.get('/regress/limit-one', {body: '<b id="regress-limit-one">one</b>'});
+XHRMock.get('/regress/limit-two', {body: '<b id="regress-limit-two">two</b>'});
+
+regress('pages pushed in a row do not push each other out of storage', async (box, t) => {
+  var doc = await frame(box, {history: 2}, `
+    <a href="/regress/limit-one" ts-req ts-req-history ts-target="#regress-limit-one">one</a>
+    <a href="/regress/limit-two" ts-req ts-req-history ts-target="#regress-limit-two">two</a>
+    <b id="regress-limit-one">waiting</b>
+    <b id="regress-limit-two">waiting</b>`);
+  var old = [];
+  for (var i = 0; i < 10; i++) {
+    old.push({url: '/regress/limit-old-' + i, html: 'old', time: i});
+  }
+  await regressStorePages(old);
+
+  // two pushes one right after another
+  doc.querySelectorAll('a').forEach(a => a.click());
+  await waitFor(() => doc.defaultView.location.pathname == '/regress/limit-two');
+  await t.delay(300);
+
+  // both could be stored in the same millisecond, so the order is not known
+  var stored = (await regressStoredPages()).map(page => page.url).sort();
+  t.eq('pages which were left by those pushes are stored', stored.join(', '),
+       '/regress/limit-one, /test/regress/frame.html');
+});

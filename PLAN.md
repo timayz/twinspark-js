@@ -122,6 +122,7 @@ trigger and a dirty textarea.
 | 17 (done) | 703 | Missing snapshot leaves the URL changed and the content stale | Fall back to `location.reload()` |
 | 18 (done with item 4) | 673 vs 1449 | Snapshot is taken while the origin still has `aria-busy` and the active class | Resolved by item 4 (synchronous cleanup); add a test to pin it |
 | 19 (done) | 2092 | Startup throws if `performance.navigation` is absent, before `window.twinspark` is set | Use `performance.getEntriesByType('navigation')[0]?.type === 'back_forward'`, falling back to the old API (Safari < 15 has no navigation entry) |
+| 29 (done) | 641 | Found through a test of item 17 failing now and then: two pushes close together both count the stored pages before either deletes, and both delete the excess, so twice as many pages as needed are removed. With a small `data-history` that is every page | Count and delete in one read-write transaction |
 
 Tests: GET form with `ts-req-history`; back then forward across two pushed
 pages; back to an evicted entry; title after push and after restore.
