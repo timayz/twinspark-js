@@ -54,3 +54,7 @@ Changes in this fork since it diverged from
   by the user, unlike an `<input>`.
 - The `load` trigger fires within 100 ms even when the browser is busy; it
   could be late by seconds or never fire.
+- A target replaced by an element with the same id is settled (it transitions
+  from its old `class`, `style`, `width` and `height`); it was treated as a
+  new element and got `ts-insert`. An id with a quote in it no longer breaks a
+  swap.
