@@ -1901,7 +1901,7 @@
       } else {
         if ((c == "'") || (c == '"')) {
           quote = c;
-        } else if (c == " ") {
+        } else if (c == " " || c == "\n" || c == "\t" || c == "\r") {
           consume();
           continue;
         } else if (c == ",") {
@@ -1917,6 +1917,12 @@
 
         current += c;
       }
+    }
+
+    if (quote) {
+      // not thrown: it would stop activation of everything else on a page
+      ERR('Unclosed quote in an action', s);
+      current += quote;
     }
 
     consume();

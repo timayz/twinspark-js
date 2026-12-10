@@ -173,7 +173,7 @@ fix rather than document wherever both are possible.
       of per sibling per reply node.
 - [ ] **Target modifiers**: fix `parent` (matches self) and `child`/`sibling`
       (match any descendant). **(behaviour change)**
-- [ ] **Action parser** (1788): treat all whitespace as a separator; report
+- [x] **Action parser** (1788): treat all whitespace as a separator; report
       unclosed quotes.
 
 ## Decisions (2026-11-27)

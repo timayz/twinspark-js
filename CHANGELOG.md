@@ -98,3 +98,6 @@ Changes in this fork since it diverged from
   the script has a `data-debug` attribute; they were always logged.
 - New: `ts-req-timeout` attribute sets how long requests of an element wait
   for a response (`500`, `5s`), overriding `data-timeout`.
+- Actions (`ts-action`, `ts-trigger`) can be written on several lines and
+  indented with tabs. An unclosed quote in an action is reported and no longer
+  cuts the last character of its argument.
