@@ -185,6 +185,12 @@ fix rather than document wherever both are possible.
 - [x] **Action parser** (1788): treat all whitespace as a separator; report
       unclosed quotes.
 
+## After the plan
+
+- [x] **dist** (2026-12-09): `dist/twinspark.min.js` was still upstream's
+      build. The `dist` job of CI builds it on every pull request and
+      commits it to the branch when it has changed.
+
 ## Decisions (2026-11-27)
 
 - **Fork, not upstream pull requests.** Behaviour changes ship with a

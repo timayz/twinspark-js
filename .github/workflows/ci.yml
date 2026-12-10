@@ -12,7 +12,7 @@ jobs:
       with:
         distribution: 'zulu' # https://github.com/marketplace/actions/setup-java-jdk#supported-distributions
         java-version: '25'
-    - run: npm i -g google-closure-compiler
+    - run: npm i -g google-closure-compiler@20261208.0.0
     - run: make adv
 
   tests:
@@ -24,3 +24,39 @@ jobs:
     - uses: browser-actions/setup-chrome@v2
     - run: npm i
     - run: CHROMIUM_BIN=$(which chrome) ./headless-tests.js public
+
+  # dist/twinspark.min.js is what package.json and CDNs serve, so it is kept
+  # in the repository and has to match twinspark.js. It is built here and
+  # committed to the branch of a pull request, since nobody is expected to
+  # have the compiler (and Java) at hand. A push made with GITHUB_TOKEN does
+  # not start workflows, so this does not loop.
+  dist:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      BRANCH: ${{ github.head_ref }}
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        ref: ${{ github.head_ref }}
+    - uses: actions/setup-java@v5
+      with:
+        distribution: 'zulu'
+        java-version: '25'
+    # the same version as in `types`: another one could give another output
+    - run: npm i -g google-closure-compiler@20261208.0.0
+    - run: make -B min
+    - name: commit dist if it has changed
+      run: |
+        if git diff --quiet -- dist/twinspark.min.js; then
+          echo "dist is up to date"
+          exit 0
+        fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git commit -m "build: update dist/twinspark.min.js" -- dist/twinspark.min.js
+        git push origin "HEAD:$BRANCH"
