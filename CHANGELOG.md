@@ -101,3 +101,5 @@ Changes in this fork since it diverged from
 - Actions (`ts-action`, `ts-trigger`) can be written on several lines and
   indented with tabs. An unclosed quote in an action is reported and no longer
   cuts the last character of its argument.
+- **Breaking:** the `parent` modifier of a target (`ts-target="parent div"`)
+  no longer matches the element it is on, only its ancestors.
