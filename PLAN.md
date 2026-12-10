@@ -134,7 +134,7 @@ pages; back to an evicted entry; title after push and after restore.
 | 21 | 1981 | `changed` never fires on nameless inputs or non-form elements | Compare `el.value` directly with strict equality against a sentinel initial value |
 | 22 | 1946 | `notempty` never fires | `childNodes.length` |
 | 23 | 2028 | `remove` fires only for direct removal, not when an ancestor is removed | Fire from the swap/morph removal path for all descendants with a `remove` trigger; keep the observer for external removals |
-| 24 | 140 | `log` prints the payload instead of its arguments | `args.slice(0, -1)` |
+| 24 (done) | 140 | `log` prints the payload instead of its arguments | `args.slice(0, -1)` |
 | 25 | 393, 2016-2024 | Handler array never emptied; `window`/`document` listeners outlive their element | Clear the array in `deactivateEl`; record cross-target listeners on the owning element and remove them on deactivate and on removal |
 | 26 | 1609 | Where `SubmitEvent.submitter` is missing (Safari 14–15.3), the fallback stores `e.target`, so a click on an icon or `<span>` inside a submit button drops the button's name and value; buttons swapped in later are not tracked at all | One delegated `click` listener on the form that stores `e.target.closest('button, input[type="submit"]')` |
 
