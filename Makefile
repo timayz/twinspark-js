@@ -1,4 +1,4 @@
-CCOPTS := --language_in ECMASCRIPT_2020 --language_out ECMASCRIPT_2017
+CCOPTS := --language_in ECMASCRIPT_2020 --language_out ECMASCRIPT_2017 --rewrite_polyfills=false
 
 min: dist/twinspark.min.js
 adv: dist/twinspark.adv.js
