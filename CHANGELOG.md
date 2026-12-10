@@ -52,3 +52,5 @@ Changes in this fork since it diverged from
 - The `ts-swap-push` header accepts the `morph-all` strategy.
 - Morph updates a textarea which was edited by a user; it kept the text typed
   by the user, unlike an `<input>`.
+- The `load` trigger fires within 100 ms even when the browser is busy; it
+  could be late by seconds or never fire.
