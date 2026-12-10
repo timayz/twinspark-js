@@ -63,3 +63,5 @@ Changes in this fork since it diverged from
   of a form or `ts-data`); it was dropped.
 - Twinspark loads in a browser without the deprecated
   `performance.navigation`; it threw at startup.
+- The Forward button restores a page pushed with `ts-req-history`; it changed
+  the URL and left the previous page on screen.
