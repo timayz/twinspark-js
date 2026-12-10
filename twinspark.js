@@ -1022,16 +1022,6 @@
       }
     }
 
-    function intersection(setA, setB) {
-      const _intersection = new Set();
-      for (const elem of setB) {
-        if (setA.has(elem)) {
-          _intersection.add(elem);
-        }
-      }
-      return _intersection;
-    }
-
     function isSimilar(node1, node2) {
       return (node1 &&
               node2 &&
@@ -1039,42 +1029,64 @@
               node1.tagName == node2.tagName);
     }
 
-    /** @type {function(!Node, !Node): Element} */
-    function findIdsMatch(target, reply) {
+    var NOIDS = [];
+
+    // Ids of a node and of everything inside of it. Siblings are looked at
+    // again and again while a place for every incoming node is searched, so
+    // ids are collected once per node for a whole morph. That is safe: only
+    // nodes which were not morphed yet are looked at.
+    /** @type {function(!Node, !Object): !Array<string>} */
+    function idsOf(node, ctx) {
+      // most of nodes are text or elements with nothing inside, and those
+      // are not worth remembering
+      if (node.nodeType != 1 || (!node.id && !node.firstElementChild))
+        return NOIDS;
+
+      var ids = ctx.ids.get(node);
+      if (!ids) {
+        ids = qse(node, '[id]').map(el => el.id).filter(id => id);
+        ctx.ids.set(node, ids);
+      }
+      return ids;
+    }
+
+    /** @type {function(!Node, !Node, !Object): Element} */
+    function findIdsMatch(target, reply, ctx) {
       if (reply.nodeType != 1)
         return null;
 
-      var el = /** @type {!Element} */ (reply);
-      var replyIds = qse(el, '[id]').map(el => '#' + CSS.escape(el.id)).join(',');
-      if (!replyIds)
+      var replyIds = idsOf(reply, ctx);
+      if (!replyIds.length)
         return null;
+      var wanted = new Set(replyIds);
 
-      el = /** @type {!Element} */ (target);
+      var el = /** @type {!Element} */ (target);
       do {
         // check if any element having id like those coming in `reply`
-        if (qsf(el, replyIds)) {
+        if (idsOf(el, ctx).some(id => wanted.has(id))) {
           return el;
         }
       } while (el = el.nextElementSibling);
       return null;
     }
 
-    /** @type {function(!Node, !Node, Set<string>): Node} */
-    function findSoftMatch(target, reply, incomingIds) {
+    /** @type {function(!Node, !Node, Set<string>, !Object): Node} */
+    function findSoftMatch(target, reply, incomingIds, ctx) {
       var el = target;
       var nextReply = reply.nextSibling;
       var potentialMatches = 0;
+      var replyHasIds = idsOf(reply, ctx).length > 0;
 
       do {
-        var ids = qse(el, '[id]').map(el => el.id);
+        var ids = idsOf(el, ctx);
         // there are potential id matches, bail out of soft matching
-        if (ids.length && intersection(incomingIds, ids).size) {
+        if (ids.length && ids.some(id => incomingIds.has(id))) {
           return null;
         }
 
         // check similarities only if there is no ids inside of compared
         // elements, in other case we want a clean removal to start animations
-        if (!ids.length && !qse(reply, '[id]').length && isSimilar(el, reply)) {
+        if (!ids.length && !replyHasIds && isSimilar(el, reply)) {
           return el;
         }
 
@@ -1156,14 +1168,14 @@
           continue;
         }
 
-        var idsMatch = findIdsMatch(target, reply);
+        var idsMatch = findIdsMatch(target, reply, ctx);
         if (idsMatch) {
           target = removeNodesBetween(target, idsMatch, ctx).nextSibling;
           morphNode(idsMatch, reply, ctx);
           continue;
         }
 
-        var softMatch = findSoftMatch(target, reply, incomingIds);
+        var softMatch = findSoftMatch(target, reply, incomingIds, ctx);
         if (softMatch) {
           target = removeNodesBetween(target, softMatch, ctx).nextSibling;
           morphNode(softMatch, reply, ctx);
@@ -1188,6 +1200,7 @@
     /** @type {function(!Node, Node, MorphContext): Node} */
     function morph(target, reply, ctx={}) {
       ctx.cb || (ctx.cb = function () {});
+      ctx.ids = new WeakMap();
       if (target && target.nodeType == Node.DOCUMENT_NODE)
         target = target.documentElement;
       if (reply && reply.nodeType == Node.DOCUMENT_NODE)

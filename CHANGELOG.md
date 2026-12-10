@@ -103,3 +103,5 @@ Changes in this fork since it diverged from
   cuts the last character of its argument.
 - **Breaking:** the `parent` modifier of a target (`ts-target="parent div"`)
   no longer matches the element it is on, only its ancestors.
+- Morph is faster on content with many siblings: about twice on a page of
+  mixed elements, about a third on a large table.

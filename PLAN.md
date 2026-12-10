@@ -169,7 +169,7 @@ fix rather than document wherever both are possible.
       `beforeunload`, which does not wait for the write. Find a way to store
       which does not race with unload.
 - [x] **Debug logging** (275): gate `console.debug` behind `data-debug`.
-- [ ] **Morph performance** (992, 1000): compute id sets once per pass instead
+- [x] **Morph performance** (992, 1000): compute id sets once per pass instead
       of per sibling per reply node.
 - [ ] **Target modifiers**: fix `parent` (matches self) and `child`/`sibling`
       (match any descendant). **(behaviour change)**
