@@ -131,7 +131,7 @@ pages; back to an evicted entry; title after push and after restore.
 | # | Line | Problem | Fix |
 |---|------|---------|-----|
 | 20 | 1962, 2003 | `once` and `delay` state is shared per element, so triggers interfere with each other | Keep state per trigger (closure or key by trigger index) |
-| 21 | 1981 | `changed` never fires on nameless inputs or non-form elements | Compare `el.value` directly with strict equality against a sentinel initial value |
+| 21 (done) | 1981 | `changed` never fires on nameless inputs or non-form elements | Compare `el.value` directly with strict equality against a sentinel initial value |
 | 22 (done) | 1946 | `notempty` never fires | `childNodes.length` |
 | 23 | 2028 | `remove` fires only for direct removal, not when an ancestor is removed | Fire from the swap/morph removal path for all descendants with a `remove` trigger; keep the observer for external removals |
 | 24 (done) | 140 | `log` prints the payload instead of its arguments | `args.slice(0, -1)` |

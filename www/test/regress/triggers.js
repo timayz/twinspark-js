@@ -1,5 +1,11 @@
 /* Triggers and actions */
 
+// `regresscount <key>` action counts how many times it was run
+window.regressCounts = {};
+twinspark.func({regresscount: function(key, o) {
+  regressCounts[key] = (regressCounts[key] || 0) + 1;
+}});
+
 regress('action "log" prints its arguments', async (box, t) => {
   mount(box, '<a href="#" ts-action="prevent, log hello world">go</a>');
   var logged = [];
@@ -31,4 +37,32 @@ regress('triggers "empty" and "notempty"', async (box, t) => {
   emptied.replaceChildren();
   await t.delay(50);
   t.eq('"empty" when the last child is removed', emptied.className, 'emptied');
+});
+
+
+regress('trigger modifier "changed" on an input without a name', async (box, t) => {
+  mount(box, `
+    <input ts-trigger="keyup changed" ts-action="regresscount changed-text">
+    <input type="checkbox" ts-trigger="click changed" ts-action="regresscount changed-checkbox">
+    <div ts-trigger="keyup changed" ts-action="regresscount changed-div"></div>`);
+  var [text, checkbox] = box.querySelectorAll('input');
+  var div = box.querySelector('div');
+  var keyup = el => el.dispatchEvent(new Event('keyup'));
+
+  text.value = 'a';
+  keyup(text);
+  keyup(text);
+  text.value = 'ab';
+  keyup(text);
+  keyup(text);
+  t.eq('text input, value changed twice', regressCounts['changed-text'], 2);
+
+  checkbox.click();
+  checkbox.dispatchEvent(new Event('click'));
+  checkbox.click();
+  t.eq('checkbox, checked changed twice', regressCounts['changed-checkbox'], 2);
+
+  keyup(div);
+  keyup(div);
+  t.eq('element without a value, modifier does nothing', regressCounts['changed-div'], 2);
 });
