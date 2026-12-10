@@ -748,6 +748,9 @@
       }
 
       activate(document.body);
+    } else if (e.state != "INITIAL") {
+      // this page is not stored (anymore), so get it from a server
+      location.reload();
     }
   }
 

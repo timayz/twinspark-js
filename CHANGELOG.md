@@ -65,3 +65,6 @@ Changes in this fork since it diverged from
   `performance.navigation`; it threw at startup.
 - The Forward button restores a page pushed with `ts-req-history`; it changed
   the URL and left the previous page on screen.
+- Going Back or Forward to a page which is not stored anymore (see `data-
+  history`) reloads it; the URL changed and the content of another page stayed
+  on screen.
