@@ -71,3 +71,4 @@ Changes in this fork since it diverged from
 - The title of a response (`ts-title` header or `<title>`) is applied when its
   URL is pushed or replaced in history, and restored on Back and Forward; it
   was ignored.
+- The `log` action prints its arguments; it printed an internal object.

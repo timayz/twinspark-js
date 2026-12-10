@@ -141,7 +141,7 @@
 
     log: function(...args) {
       let o = args[args.length-1];
-      let rest = args.slice(args.length - 1);
+      let rest = args.slice(0, -1);
       if (o.input) {
         rest.push(o.input);
       }
