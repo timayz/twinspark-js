@@ -2039,6 +2039,14 @@
     });
   });
 
+  // What `changed` modifier of a trigger looks at. Not `formElementValue`,
+  // which is what is sent to a server: nothing for an element without a name.
+  function changedValue(el) {
+    if (el.type == 'checkbox' || el.type == 'radio')
+      return el.checked;
+    return el.value;
+  }
+
   /** @type {function(CommandDef): (function(!Element, (Event|{type: string})): undefined)}*/
   function makeTriggerListener(t) {
     var delay = t.args.indexOf('delay');
@@ -2066,10 +2074,14 @@
       }
 
       if (spec.changed) {
-        if (data.value == formElementValue(el)) {
-          return;
+        var value = changedValue(el);
+        // an element without a value has nothing to compare
+        if (value !== undefined) {
+          if (data.value === value) {
+            return;
+          }
+          data.value = value;
         }
-        data.value = formElementValue(el);
       }
 
       if (spec.delay) {

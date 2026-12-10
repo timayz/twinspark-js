@@ -74,3 +74,5 @@ Changes in this fork since it diverged from
 - The `log` action prints its arguments; it printed an internal object.
 - The `notempty` trigger fires, and `empty` fires only when an element becomes
   empty; `empty` fired on every change of children and `notempty` never.
+- The `changed` modifier of a trigger works on an input without a `name`; such
+  a trigger never fired.
