@@ -115,3 +115,38 @@ regress('id with a quote in a response', async (box, t) => {
   await t.delay(100);
   t.eq(box.querySelector('p').textContent, 'done');
 });
+
+
+(function() {
+  var n = 0;
+  window.regressLoads = {};
+  twinspark.func({regressload: function(key, o) {
+    regressLoads[key] = (regressLoads[key] || 0) + 1;
+  }});
+
+  var item = key => `<span ts-trigger="load" ts-action="regressload ${key}">${key}</span>`;
+  XHRMock.get('/regress/morph-load', (req, res) => {
+    n++;
+    return res.status(200).body(`
+      <div id="regress-morph-load">
+        <a href="/regress/morph-load" ts-req ts-swap="morph" ts-target="#regress-morph-load">go</a>
+        ${item('first')}${n > 1 ? item('second') : ''}
+      </div>`);
+  });
+})();
+
+regress('morph triggers "load" of an inserted element once', async (box, t) => {
+  mount(box, `
+    <div id="regress-morph-load">
+      <a href="/regress/morph-load" ts-req ts-swap="morph" ts-target="#regress-morph-load">go</a>
+    </div>`);
+  box.querySelector('a').click();
+  await t.delay(300);
+  t.eq('inserted element', regressLoads.first, 1);
+
+  box.querySelector('a').click();
+  await t.delay(300);
+  // as with any other swap, an element which is in a response is loaded again
+  t.eq('element which was there', regressLoads.first, 2);
+  t.eq('another inserted element', regressLoads.second, 1);
+});
