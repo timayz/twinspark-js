@@ -144,3 +144,30 @@ regress('Back from a fragment of a pushed page leaves it as it is', async (box, 
   t.eq('fragment is gone', win.location.pathname + win.location.hash, '/regress/hash-one');
   t.eq('page is not restored from history', shown(), 'changed by user');
 });
+
+
+regressHistoryMock('missing');
+
+regress('Back to a page which is not stored anymore reloads it', async (box, t) => {
+  // only one page is stored, so the first one is gone after the second push
+  var doc = await frame(box, {history: 1}, regressHistoryPage('missing', 'start', 'one'));
+  var win = doc.defaultView;
+  var iframe = win.frameElement;
+  var shown = () => doc.querySelector('b').textContent;
+
+  doc.querySelector('a').click();
+  await waitFor(() => shown() == 'one');
+  doc.querySelector('a').click();
+  await waitFor(() => shown() == 'two');
+
+  win.history.back();
+  await waitFor(() => shown() == 'one');
+  t.eq('back to a stored page', shown(), 'one');
+
+  var loaded = new Promise(resolve => iframe.addEventListener('load', resolve, {once: true}));
+  win.history.back();
+  await Promise.race([loaded, t.delay(1000)]);
+  t.assert('page is loaded again', iframe.contentDocument !== doc);
+  t.assert('from its URL',
+           iframe.contentWindow.location.pathname.endsWith('/test/regress/frame.html'));
+});
