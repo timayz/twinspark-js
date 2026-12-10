@@ -46,3 +46,6 @@ Changes in this fork since it diverged from
   and not after the fragment.
 - Settings `data-insert-class`, `data-remove-class` and `data-active-class`
   are read; they were ignored and the default classes were always used.
+- A `ts-swap-push` which fails (its target is not on the page) no longer
+  breaks the rest of the response: other swapped elements are activated,
+  transitions settle and no `ts-req-error` is sent.

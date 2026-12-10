@@ -7,10 +7,13 @@ XHRMock.get('/regress/push-missing', {body: `
     <span ts-trigger="load" ts-action="class+ activated">pushed</span>
   </p>`});
 
-regress.failing('failed push swap does not break other swaps', async (box, t) => {
+regress('failed push swap does not break other swaps', async (box, t) => {
   mount(box, `
     <p class="main"><a href="/regress/push-missing" ts-req ts-target="parent p">go</a></p>
     <p id="regress-push-ok">waiting</p>`);
+  var errors = 0;
+  // origin is replaced by the swap, so the event does not reach `box`
+  box.querySelector('a').addEventListener('ts-req-error', _ => errors++);
   box.querySelector('a').click();
   await t.delay(200);
   t.eq('main swap is done', box.querySelector('.main').textContent, 'main');
@@ -18,4 +21,25 @@ regress.failing('failed push swap does not break other swaps', async (box, t) =>
   t.assert('later push swap is done', !!pushed);
   t.assert('later push swap is activated',
            pushed && pushed.classList.contains('activated'));
+  t.eq('no ts-req-error', errors, 0);
+});
+
+
+XHRMock.get('/regress/header-missing', {
+  body: '<p class="main">main</p><p class="two">two swapped</p>',
+  headers: {'ts-swap-push': 'replace: #regress-header-missing <= .two, ' +
+                            'replace: #regress-header-ok <= .two'}});
+
+regress('failed header swap does not break other swaps', async (box, t) => {
+  mount(box, `
+    <p class="main"><a href="/regress/header-missing" ts-req ts-target="parent p">go</a></p>
+    <p id="regress-header-ok">waiting</p>`);
+  var errors = 0;
+  // origin is replaced by the swap, so the event does not reach `box`
+  box.querySelector('a').addEventListener('ts-req-error', _ => errors++);
+  box.querySelector('a').click();
+  await t.delay(200);
+  t.eq('main swap is done', box.querySelector('.main').textContent, 'main');
+  t.eq('later header swap is done', box.querySelector('.two').textContent, 'two swapped');
+  t.eq('no ts-req-error', errors, 0);
 });
