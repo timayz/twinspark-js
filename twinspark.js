@@ -2145,7 +2145,13 @@
   // this is done outside of `init` since that way we can restore HTML before
   // `DOMContentLoaded` has happened and browser will set correct scroll
   // location automatically
-  if (window.performance?.navigation?.type == window.performance.navigation.TYPE_BACK_FORWARD) {
+  // `performance.navigation` is deprecated, and navigation entry is not there
+  // in Safari < 15
+  var navEntry = window.performance?.getEntriesByType?.('navigation')[0];
+  var isBackForward = navEntry ?
+      navEntry.type == 'back_forward' :
+      window.performance?.navigation?.type == 2; // TYPE_BACK_FORWARD
+  if (isBackForward) {
     // Restore HTML when user came back to page from non-pushstate destination
     onpopstate({state: "INITIAL"});
   }

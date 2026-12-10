@@ -63,3 +63,13 @@ regress('pushed URL keeps the fragment', async (box, t) => {
     history.replaceState(null, null, prev);
   }
 });
+
+
+regress('twinspark loads in a browser without performance.navigation', async (box, t) => {
+  var doc = await frame(box, {}, '', win => {
+    Object.defineProperty(win.performance, 'navigation', {value: undefined});
+  });
+  var win = doc.defaultView;
+  t.eq('performance.navigation', win.performance.navigation, undefined);
+  t.assert('twinspark is there', !!win.twinspark);
+});
