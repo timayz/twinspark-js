@@ -852,7 +852,8 @@
   function transitionAttrs(el, origin, ctx) {
     if (!el.id) return;
 
-    var oldEl = origin.querySelector(el.tagName + "[id='" + el.id + "']");
+    // `origin` itself could be the element with that id
+    var oldEl = qsf(origin, el.tagName + '#' + CSS.escape(el.id));
 
     if (!oldEl) {
       return elementInserted(el);

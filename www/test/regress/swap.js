@@ -80,3 +80,38 @@ regress('morph updates a textarea edited by user', async (box, t) => {
   t.eq('new text from server', b.value, 'from server');
   t.assert('no value attribute', !a.hasAttribute('value') && !b.hasAttribute('value'));
 });
+
+
+XHRMock.get('/regress/settle-root', {
+  body: '<p id="regress-settle" class="new">done</p>'});
+
+regress('target with the same id is settled, not inserted', async (box, t) => {
+  mount(box, `
+    <a href="/regress/settle-root" ts-req ts-target="#regress-settle">go</a>
+    <p id="regress-settle" class="old">waiting</p>`);
+  // classes at the moment an element is put on a page
+  var inserted;
+  new MutationObserver(records => records.forEach(r => {
+    r.addedNodes.forEach(node => {
+      if (node.id == 'regress-settle') inserted = node.className;
+    });
+  })).observe(box, {childList: true});
+  box.querySelector('a').click();
+  await waitFor(() => inserted !== undefined);
+  t.eq('inserted with the old class', inserted, 'old');
+  await t.delay(100);
+  t.eq('then gets the new one', box.querySelector('p').className, 'new');
+});
+
+
+XHRMock.get('/regress/settle-quote', {
+  body: `<p class="quote"><b id="regress-it's">done</b></p>`});
+
+regress('id with a quote in a response', async (box, t) => {
+  mount(box, `
+    <a href="/regress/settle-quote" ts-req ts-target="sibling .quote">go</a>
+    <p class="quote">waiting</p>`);
+  box.querySelector('a').click();
+  await t.delay(100);
+  t.eq(box.querySelector('p').textContent, 'done');
+});
