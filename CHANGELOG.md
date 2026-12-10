@@ -110,3 +110,6 @@ Changes in this fork since it diverged from
   exception used to be in place of the response. A request which can not be
   made (its target is not on a page) is reported, with `ts-req-error`; it
   failed silently.
+- An error in an action (`ts-action`, `ts-req-before`, `ts-req-after`) is
+  given to the error handler (`twinspark.setERR`); it was an unhandled
+  rejection.
