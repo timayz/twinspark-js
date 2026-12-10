@@ -59,3 +59,22 @@ regress('ts-swap-push header with a strategy which has a hyphen', async (box, t)
   t.eq('content', target.textContent, 'two morphed');
   t.assert('morphed, not replaced', target.isConnected);
 });
+
+
+function regressElement(html) {
+  var tpl = document.createElement('template');
+  tpl.innerHTML = html.trim();
+  return tpl.content.firstChild;
+}
+
+regress('morph updates a textarea edited by user', async (box, t) => {
+  mount(box, '<div><textarea name="a">hello</textarea><textarea name="b">hello</textarea></div>');
+  var [a, b] = box.querySelectorAll('textarea');
+  a.value = 'edited';
+  b.value = 'edited';
+  twinspark.morph(box.firstChild, regressElement(
+    '<div><textarea name="a">hello</textarea><textarea name="b">from server</textarea></div>'));
+  t.eq('same text from server', a.value, 'hello');
+  t.eq('new text from server', b.value, 'from server');
+  t.assert('no value attribute', !a.hasAttribute('value') && !b.hasAttribute('value'));
+});

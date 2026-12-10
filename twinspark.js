@@ -940,7 +940,11 @@
       } else if (target.tagName == 'OPTION') {
         syncattr(target, reply, 'selected', true);
       } else if (target.tagName == 'TEXTAREA') {
-        syncattr(target, reply, 'value');
+        // textarea has no `value` attribute, and its text is only a default
+        // value: changing it does nothing after user has edited a textarea
+        if (target.value != reply.value) {
+          target.value = reply.value;
+        }
         // NOTE what is this stuff, is it necessary? Can't find a test case, but
         // nanomorph is doing that.
         if (target.firstChild && target.firstChild.nodeValue != reply.value) {
