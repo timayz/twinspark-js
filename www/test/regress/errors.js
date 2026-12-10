@@ -80,3 +80,50 @@ regress('response with too few elements for a batch is an Error', async (box, t)
   t.assert('with a message',
            exception && /needs at least 2 elements, but 1 were returned/.test(exception.message));
 });
+
+
+twinspark.func({regressthrow: function(o) { throw Error('thrown by a command'); }});
+
+regress('error in an action is reported', async (box, t) => {
+  mount(box, '<a href="#" ts-action="prevent, regressthrow, class+ after">go</a>');
+  var el = box.querySelector('a');
+  var unhandled = 0;
+  var onunhandled = _ => unhandled++;
+  window.addEventListener('unhandledrejection', onunhandled);
+
+  var errors = await regressErrors(async () => {
+    el.click();
+    await t.delay(100);
+  });
+  window.removeEventListener('unhandledrejection', onunhandled);
+
+  t.eq('error handler is called', errors.length, 1);
+  var args = errors[0] || [];
+  t.eq('with a message', args[0], 'Error in action');
+  t.eq('the action', args[1], 'prevent, regressthrow, class+ after');
+  t.assert('and the error', args[2] instanceof Error && args[2].message == 'thrown by a command');
+  t.eq('nothing is left unhandled', unhandled, 0);
+  t.eq('the rest of the action is not run', el.className, '');
+});
+
+
+XHRMock.get('/regress/before-error', {body: '<a>done</a>'});
+
+regress('error in ts-req-before stops the request', async (box, t) => {
+  mount(box, '<a href="/regress/before-error" ts-req ts-req-before="regressthrow">go</a>');
+  var el = box.querySelector('a');
+  var unhandled = 0;
+  var onunhandled = _ => unhandled++;
+  window.addEventListener('unhandledrejection', onunhandled);
+
+  var errors = await regressErrors(async () => {
+    el.click();
+    await t.delay(100);
+  });
+  window.removeEventListener('unhandledrejection', onunhandled);
+
+  t.eq('error handler is called', errors.length, 1);
+  t.eq('request is not made', el.textContent, 'go');
+  t.eq('nothing is left unhandled', unhandled, 0);
+  t.assert('element is not busy', !el.hasAttribute('aria-busy'));
+});

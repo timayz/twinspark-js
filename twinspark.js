@@ -86,7 +86,8 @@
       var rest = o.line.split(o.src)[1].replace(/^[\s,]+/, '');
       var action = parseActionSpec(rest)[0];
       addListener(o.el, eventname, (_el, e) => {
-        _doAction(action, {el: o.el, event: e});
+        _doAction(action, {el: o.el, event: e})
+          .catch(err => ERR('Error in action', action.src, err));
       });
       return false; // stop executing actions pipeline
     },
@@ -1647,6 +1648,9 @@
           result = action.then(function(res) {
             // skip making request if event was prevented
             return e.defaultPrevented ? null : req;
+          }, function() {
+            // action has failed (and that was reported), no request then
+            return null;
           });
         }
 
@@ -2006,12 +2010,14 @@
                      */ (merge({el: target, event: e}, payload));
 
     var result;
-    for (var i = 0; i < actions.length; i++) {
-      var action = actions[i];
+    actions.forEach(function(action) {
       if (action.commands.length) {
         result = _doAction(action, mypayload);
+        // whoever waits for a result still gets a rejection, this is so
+        // that an error is reported if nobody does
+        result.catch(function(e) { ERR('Error in action', action.src, e); });
       }
-    }
+    });
 
     // Last result is returned
     return result;
