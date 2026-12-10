@@ -159,3 +159,34 @@ regress('trigger "remove"', async (box, t) => {
   t.eq('element is moved', regressCounts['remove-moved'], undefined);
   t.eq('content of its ancestor is replaced', regressCounts['remove-swapped'], 1);
 });
+
+
+regress('listeners on window and document go away with their element', async (box, t) => {
+  mount(box, `
+    <div>
+      <p ts-trigger="outside" ts-action="regresscount gone-outside"></p>
+      <p ts-trigger="windowScroll" ts-action="regresscount gone-scroll"></p>
+    </div>`);
+  var events = () => {
+    document.body.click();
+    window.dispatchEvent(new Event('scroll'));
+  };
+
+  events();
+  await t.delay(50);
+  t.eq('"outside" works', regressCounts['gone-outside'], 1);
+  t.eq('"windowScroll" works', regressCounts['gone-scroll'], 1);
+
+  twinspark.activate(box);
+  twinspark.activate(box);
+  events();
+  await t.delay(50);
+  t.eq('"outside" is not doubled by activating again', regressCounts['gone-outside'], 2);
+  t.eq('"windowScroll" is not doubled by activating again', regressCounts['gone-scroll'], 2);
+
+  box.querySelector('div').remove();
+  events();
+  await t.delay(50);
+  t.eq('no "outside" after removal', regressCounts['gone-outside'], 2);
+  t.eq('no "windowScroll" after removal', regressCounts['gone-scroll'], 2);
+});

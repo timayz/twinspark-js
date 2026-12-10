@@ -387,9 +387,12 @@
   }
 
   /** @type {function(!(Node|Window), !string, !Function, !AddEventListenerOptions=): !(Node|Window)} */
-  function listen(el, type, func, opts) {
+  // `owner` is an element a listener is for, when it listens on something
+  // else (window, document): a listener is removed with its owner
+  function listen(el, type, func, opts, owner) {
     el.addEventListener(type, func, opts);
-    internalData(el, 'event-handlers', []).push({
+    internalData(owner || el, 'event-handlers', []).push({
+      target: el,
       type: type,
       func: func,
       opts: opts,
@@ -399,8 +402,10 @@
 
   /** @type {function(!(Element|HTMLDocument)): void} */
   function deactivateEl(el) {
-    internalData(el, 'event-handlers', [])
-      .forEach(h => el.removeEventListener(h.type, h.func, h.opts));
+    var data = internalData(el);
+    (data['event-handlers'] || [])
+      .forEach(h => h.target.removeEventListener(h.type, h.func, h.opts));
+    data['event-handlers'] = [];
   }
 
   /** @type {function(!Element): void} */
@@ -2115,15 +2120,20 @@
     };
   }
 
-  /** @type {function(!(Node|Window), !string, !Function, !AddEventListenerOptions=): void} */
-  function addRemovableListener(el, type, handler, opts) {
+  /** @type {function(!(Node|Window), !string, !Function, !AddEventListenerOptions=, Element=): void} */
+  function addRemovableListener(el, type, handler, opts, owner) {
     function inner(e) {
+      if (owner && !owner.isConnected) {
+        // owner was removed from a page, nobody needs this anymore
+        el.removeEventListener(type, inner, opts);
+        return;
+      }
       // see makeTriggerListener for details
       if (handler(e) === true) {
         el.removeEventListener(type, inner, opts);
       }
     }
-    listen(el, type, inner, opts);
+    listen(el, type, inner, opts, owner);
   }
 
   function addListener(el, type, handler) {
@@ -2140,7 +2150,7 @@
         handler(el, {type: 'load'});
       });
       break;
-    case 'windowScroll': addRemovableListener(window, 'scroll', function(e) { return handler(el, e); }, {passive: true});
+    case 'windowScroll': addRemovableListener(window, 'scroll', function(e) { return handler(el, e); }, {passive: true}, el);
       break;
     case 'scroll':       addRemovableListener(el, 'scroll', function(e) { return handler(el, e); }, {passive: true});
       break;
@@ -2148,7 +2158,7 @@
       if (!el.contains(e.target)) {
         return handler(el, e);
       }
-    }, {capture: true});
+    }, {capture: true}, el);
       break;
 
     case 'remove':

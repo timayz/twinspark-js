@@ -85,3 +85,5 @@ Changes in this fork since it diverged from
 - The `remove` trigger fires when an ancestor of its element is removed or
   replaced, and no longer fires when the element is only moved. The `remove`
   event does not bubble.
+- Triggers `outside` and `windowScroll` stop when their element is removed
+  from a page, and are not doubled when it is activated again.
