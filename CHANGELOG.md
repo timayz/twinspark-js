@@ -96,3 +96,5 @@ Changes in this fork since it diverged from
   neither are `constructor`, `toString` and the like.
 - **Breaking:** debug messages (events, actions, history) are logged only when
   the script has a `data-debug` attribute; they were always logged.
+- New: `ts-req-timeout` attribute sets how long requests of an element wait
+  for a response (`500`, `5s`), overriding `data-timeout`.

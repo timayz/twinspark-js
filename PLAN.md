@@ -158,7 +158,7 @@ fix rather than document wherever both are possible.
       via a response header); separate swap errors from transport errors;
       route action errors through `ERR`; throw `Error` objects, not strings
       (1321).
-- [ ] **Request timeout**: per-element override (`ts-req-timeout`) on top of
+- [x] **Request timeout**: per-element override (`ts-req-timeout`) on top of
       the global `data-timeout` (3 s). The `fetch` move is now in phase 1.
 - [ ] **History storage**: store on `pagehide` instead of `beforeunload`
       (keeps bfcache eligible); keep the reload fallback from item 17.

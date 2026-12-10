@@ -21,6 +21,7 @@ title: API
 
 <tr><td><a href="ts-req-method/">ts-req-method</a></td>      <td>Is it GET or POST?</td></tr>
 <tr><td><a href="ts-req-strategy/">ts-req-strategy</a></td>  <td>How to deal with multiple requests being generated</td></tr>
+<tr><td><a href="ts-req-timeout/">ts-req-timeout</a></td>   <td>How long to wait for a response</td></tr>
 <tr><td><a href="ts-req-history/">ts-req-history</a></td>    <td>Change URL after request</td></tr>
 <tr><td><a href="ts-data/">ts-data</a></td>                  <td>Additional data for request</td></tr>
 <tr><td><a href="ts-json/">ts-json</a></td>                  <td>As <code>ts-data</code>, but for JSON requests</td></tr>
@@ -98,7 +99,7 @@ Configuration attributes can be can set on twinspark <code>script</code> tag:
 <table class="table">
 <tr><th>Attribute</th> <th>Default</th> <th>Description</th></tr>
 
-<tr><td><code>data-timeout</code></td>      <td>3000</td>      <td>Timeout for <code>ts-req</code> requests</td></tr>
+<tr><td><code>data-timeout</code></td>      <td>3000</td>      <td>Timeout for <code>ts-req</code> requests, in ms (see also <a href="ts-req-timeout/">ts-req-timeout</a>)</td></tr>
 <tr><td><code>data-history</code></td>      <td>20</td>        <td>Limit for IndexedDB page history storage (set to 0 to disable)</td></tr>
 <tr><td><code>data-settle</code></td>       <td>class,style,width,height</td>   <td>Attributes to settle during non-morph swap</td></tr>
 <tr><td><code>data-active-class</code></td> <td>ts-active</td> <td>Class for an element which made a request, until it ends</td></tr>
