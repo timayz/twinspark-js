@@ -19,6 +19,8 @@ regress('failed push swap does not break other swaps', async (box, t) => {
   t.eq('main swap is done', box.querySelector('.main').textContent, 'main');
   var pushed = box.querySelector('#regress-push-ok span');
   t.assert('later push swap is done', !!pushed);
+  // `load` is triggered when a browser is idle
+  await waitFor(() => pushed && pushed.classList.contains('activated'));
   t.assert('later push swap is activated',
            pushed && pushed.classList.contains('activated'));
   t.eq('no ts-req-error', errors, 0);

@@ -267,7 +267,10 @@
     }
   }
 
-  var onidle = window.requestIdleCallback || function(x) { setTimeout(x, 100); };
+  // with a timeout, since a browser could be busy for a long time
+  var onidle = (window.requestIdleCallback ?
+                function(x) { requestIdleCallback(x, {timeout: 100}); } :
+                function(x) { setTimeout(x, 100); });
 
   /** @type {function((Element|Node|Window), string, Object=, Object=): !Event} */
   function sendEvent(el, type, detail, opts) {

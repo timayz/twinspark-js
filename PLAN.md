@@ -105,6 +105,7 @@ one element for each strategy; link with a hash; SVG origin.
 | 10 (done) | 1209 | `ts-swap-push` header cannot use `morph-all` | Anchor the regex and allow hyphens: `/^\s*([\w-]+)\s*:(.+)<=(.+)$/` |
 | 11 | 1291-1294 | Every morph re-runs all inline scripts in the target and re-fires `load` triggers on unchanged elements | Track inserted nodes in the morph context; run scripts and `load` only for those |
 | 12 (done) | 939 | Edited textarea keeps its old text after morph | `syncattr(target, reply, 'value', true)` |
+| 27 (done) | 266, 2013 | Found while fixing item 13: the `load` trigger waits for `requestIdleCallback` with no timeout, so it is late by seconds, or never fires, while the browser is not idle | Pass `{timeout: 100}`, the delay the fallback for browsers without `requestIdleCallback` already has |
 | 13 | 848 | Root element with the same id never gets a settle transition; unescaped id can throw | Use `qsf` (includes the target itself) and `CSS.escape` |
 
 Tests: push swap with a missing target alongside a valid main swap; header
