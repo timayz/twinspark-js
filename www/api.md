@@ -104,6 +104,7 @@ Configuration attributes can be can set on twinspark <code>script</code> tag:
 <tr><td><code>data-active-class</code></td> <td>ts-active</td> <td>Class for an element which made a request, until it ends</td></tr>
 <tr><td><code>data-insert-class</code></td> <td>ts-insert</td> <td>Class for a newly inserted elements with an id</td></tr>
 <tr><td><code>data-remove-class</code></td> <td>ts-remove</td> <td>Class for an element with an id being removed from DOM</td></tr>
+<tr><td><code>data-debug</code></td>        <td></td>          <td>When present, events, actions and history are logged with <code>console.debug</code></td></tr>
 
 </table>
 
