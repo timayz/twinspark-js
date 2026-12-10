@@ -103,7 +103,7 @@ one element for each strategy; link with a hash; SVG origin.
 |---|------|---------|-----|
 | 9 (done) | 1267-1283 | A failed push swap returns `undefined` into `flatMap`; `processScripts(undefined)` throws, elements swapped after the failed one are not activated (the main swap comes first and still is), settle tasks never run | Return `[]` from the `catch` blocks; schedule `ctx.tasks` in a `finally` |
 | 10 (done) | 1209 | `ts-swap-push` header cannot use `morph-all` | Anchor the regex and allow hyphens: `/^\s*([\w-]+)\s*:(.+)<=(.+)$/` |
-| 11 | 1291-1294 | Every morph re-runs all inline scripts in the target and re-fires `load` triggers on unchanged elements | Track inserted nodes in the morph context; run scripts and `load` only for those |
+| 11 (done) | 1291-1294 | Every morph re-runs all inline scripts in the target and re-fires `load` triggers on unchanged elements | Decided 2026-12-09: fix only the double `load` of an element inserted by morph. Scripts and `load` triggers of unchanged elements keep running again on every morph, as they do with a `replace` swap; polling with `ts-trigger="load"` and `ts-swap="morph"` depends on it |
 | 12 (done) | 939 | Edited textarea keeps its old text after morph | `syncattr(target, reply, 'value', true)` |
 | 27 (done) | 266, 2013 | Found while fixing item 13: the `load` trigger waits for `requestIdleCallback` with no timeout, so it is late by seconds, or never fires, while the browser is not idle | Pass `{timeout: 100}`, the delay the fallback for browsers without `requestIdleCallback` already has |
 | 13 (done) | 848 | Root element with the same id never gets a settle transition; unescaped id can throw | Use `qsf` (includes the target itself) and `CSS.escape` |

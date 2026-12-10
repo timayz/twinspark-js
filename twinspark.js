@@ -2054,7 +2054,17 @@
 
   function addListener(el, type, handler) {
     switch (type) {
-    case 'load':         onidle(function() { handler(el, {type: 'load'}); });
+    case 'load':
+      // an element could be activated twice in a row (when morph inserts it),
+      // and that is a single load
+      var data = internalData(el);
+      if (data['load-pending'])
+        break;
+      data['load-pending'] = true;
+      onidle(function() {
+        data['load-pending'] = false;
+        handler(el, {type: 'load'});
+      });
       break;
     case 'windowScroll': addRemovableListener(window, 'scroll', function(e) { handler(el, e); }, {passive: true});
       break;

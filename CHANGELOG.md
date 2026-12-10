@@ -58,3 +58,4 @@ Changes in this fork since it diverged from
   from its old `class`, `style`, `width` and `height`); it was treated as a
   new element and got `ts-insert`. An id with a quote in it no longer breaks a
   swap.
+- The `load` trigger of an element inserted by morph fires once, not twice.
