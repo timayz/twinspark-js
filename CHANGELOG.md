@@ -82,3 +82,6 @@ Changes in this fork since it diverged from
 - Without `SubmitEvent.submitter` (Safari before 15.4) the value of a submit
   button is sent when the click is on an element inside it, or on a button
   added to the form later.
+- The `remove` trigger fires when an ancestor of its element is removed or
+  replaced, and no longer fires when the element is only moved. The `remove`
+  event does not bubble.

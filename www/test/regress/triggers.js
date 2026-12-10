@@ -139,3 +139,23 @@ regress('submit button is sent without SubmitEvent.submitter', async (box, t) =>
   await waitFor(() => out() != 'waiting');
   t.eq('click on a button added later', out(), 'action=remove&a=1');
 });
+
+
+regress('trigger "remove"', async (box, t) => {
+  var item = key => `<span ts-trigger="remove" ts-action="regresscount remove-${key}"></span>`;
+  mount(box, `
+    <div class="direct">${item('direct')}</div>
+    <div class="ancestor"><p>${item('ancestor')}</p></div>
+    <div class="moved">${item('moved')}</div>
+    <div class="swapped"><p>${item('swapped')}</p></div>`);
+
+  box.querySelector('.direct span').remove();
+  box.querySelector('.ancestor').remove();
+  box.append(box.querySelector('.moved span'));
+  box.querySelector('.swapped').innerHTML = '';
+  await t.delay(100);
+  t.eq('element is removed', regressCounts['remove-direct'], 1);
+  t.eq('its ancestor is removed', regressCounts['remove-ancestor'], 1);
+  t.eq('element is moved', regressCounts['remove-moved'], undefined);
+  t.eq('content of its ancestor is replaced', regressCounts['remove-swapped'], 1);
+});
