@@ -59,3 +59,5 @@ Changes in this fork since it diverged from
   new element and got `ts-insert`. An id with a quote in it no longer breaks a
   swap.
 - The `load` trigger of an element inserted by morph fires once, not twice.
+- `ts-req-history` pushes the URL with the query string of a GET request (data
+  of a form or `ts-data`); it was dropped.

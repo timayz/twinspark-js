@@ -1494,7 +1494,10 @@
             }
             res.swap = swapResponse(res.url, [document.body], res.content, res);
           } else {
-            res.swap = swapResponse(url, origins, res.content, res);
+            // url for history: what was requested, with its fragment
+            var hash = url.indexOf('#');
+            var pushurl = fullurl + (hash == -1 ? '' : url.slice(hash));
+            res.swap = swapResponse(pushurl, origins, res.content, res);
           }
           return res;
         }
