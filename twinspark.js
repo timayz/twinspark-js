@@ -662,16 +662,27 @@
     }
   }
 
-  async function storeCurrentState() {
-    if (historyLimit == 0) // disable history management
-      return;
-    var data = {url:  location.pathname + location.search,
-                html: document.body.innerHTML,
-                time: +new Date()};
+  function pageUrl() {
+    return location.pathname + location.search;
+  }
+
+  // URL of a page which is shown. When `popstate` happens, `location` is
+  // already at a new place, and this is the page which is being left.
+  var shownUrl = pageUrl();
+
+  /** @type {function({url: string, html: string}): !Promise} */
+  async function storeState(data) {
+    data.time = +new Date();
     var db = await idb();
     var store = idbStore(db, {write: true});
     await reqpromise(store.put(data));
     await deleteOverLimit(db);
+  }
+
+  function storeCurrentState() {
+    if (historyLimit == 0) // disable history management
+      return;
+    return storeState({url: pageUrl(), html: document.body.innerHTML});
   }
 
   function pushState(url, title) {
@@ -679,15 +690,17 @@
     // that
     storeCurrentState();
 
-    // we need to put some state in our *current* history item, so that
-    // `onpopstate` knows it wasn't called because of `hashchange`
+    // we need to put some state in our history items, so that `onpopstate`
+    // knows it wasn't called because of `hashchange`
     history.replaceState('history', '', '');
-    history.pushState(null, title, url);
+    history.pushState('history', title, url);
+    shownUrl = pageUrl();
     sendEvent(window, 'ts-pushstate', {url: url});
   }
 
   function replaceState(url) {
     history.replaceState('history', '', url);
+    shownUrl = pageUrl();
     sendEvent(window, 'ts-replacestate', {url: url});
   }
 
@@ -698,14 +711,27 @@
     // https://stackoverflow.com/questions/25634422/stop-firing-popstate-on-hashchange
     //
     // the worst news here is that `popstate` is fired *before* `hashchange`, so
-    // we store some state in previous item in `pushState` function
+    // we store some state in history items in `pushState` function
     if (!e.state)
       return;
 
-    let url = location.pathname + location.search;
+    let url = pageUrl();
+    let leaving;
+    if (e.state != "INITIAL") {
+      // going between a page and its own fragment
+      if (url == shownUrl)
+        return;
+      // a page being left is stored, to come back to it with Forward (or Back)
+      leaving = {url: shownUrl, html: document.body.innerHTML};
+    }
+    shownUrl = url;
+
     let db = await idb();
     let store = idbStore(db);
     let data = await reqpromise(store.get(url));
+    // stored after reading, not to push `data` over the limit
+    if (leaving)
+      await storeState(leaving);
 
     if (data && data.html) {
       console.debug('onpopstate restore', data.url, data.html.length, data.time);

@@ -73,3 +73,74 @@ regress('twinspark loads in a browser without performance.navigation', async (bo
   t.eq('performance.navigation', win.performance.navigation, undefined);
   t.assert('twinspark is there', !!win.twinspark);
 });
+
+
+// Pages for tests of Back and Forward, which run in an iframe not to navigate
+// the page with tests. `name` makes URLs, and so stored pages, of a test its own.
+function regressHistoryPage(name, page, next) {
+  var link = next ?
+      `<a href="/regress/${name}-${next}" ts-req ts-req-history ts-target="#page">next</a>` : '';
+  return `<div id="page"><b>${page}</b> ${link}</div>`;
+}
+
+function regressHistoryMock(name) {
+  XHRMock.get(`/regress/${name}-one`, {body: regressHistoryPage(name, 'one', 'two')});
+  XHRMock.get(`/regress/${name}-two`, {body: regressHistoryPage(name, 'two')});
+}
+
+regressHistoryMock('forward');
+
+regress('Back and Forward restore pushed pages', async (box, t) => {
+  var doc = await frame(box, {history: 20}, regressHistoryPage('forward', 'start', 'one'));
+  var win = doc.defaultView;
+  var shown = () => doc.querySelector('b').textContent;
+  var path = () => win.location.pathname;
+
+  doc.querySelector('a').click();
+  await waitFor(() => shown() == 'one');
+  doc.querySelector('a').click();
+  await waitFor(() => shown() == 'two');
+  t.eq('pushed twice', path(), '/regress/forward-two');
+
+  win.history.back();
+  await waitFor(() => shown() == 'one');
+  t.eq('back', shown() + ' at ' + path(), 'one at /regress/forward-one');
+
+  win.history.forward();
+  await waitFor(() => shown() == 'two', 500);
+  t.eq('forward', shown() + ' at ' + path(), 'two at /regress/forward-two');
+
+  win.history.back();
+  await waitFor(() => shown() == 'one');
+  win.history.back();
+  await waitFor(() => shown() == 'start');
+  t.eq('back to the first page', shown(), 'start');
+
+  win.history.forward();
+  await waitFor(() => shown() == 'one', 500);
+  t.eq('forward from the first page', shown() + ' at ' + path(), 'one at /regress/forward-one');
+  t.assert('restored page is activated', !!doc.querySelector('a'));
+  doc.querySelector('a').click();
+  await waitFor(() => shown() == 'two' && path() == '/regress/forward-two');
+  t.eq('and works', shown() + ' at ' + path(), 'two at /regress/forward-two');
+});
+
+
+regressHistoryMock('hash');
+
+regress('Back from a fragment of a pushed page leaves it as it is', async (box, t) => {
+  var doc = await frame(box, {history: 20}, regressHistoryPage('hash', 'start', 'one'));
+  var win = doc.defaultView;
+  var shown = () => doc.querySelector('b').textContent;
+
+  doc.querySelector('a').click();
+  await waitFor(() => shown() == 'one');
+  doc.querySelector('b').textContent = 'changed by user';
+  win.location.hash = '#somewhere';
+  await t.delay(50);
+  win.history.back();
+  await waitFor(() => win.location.hash == '');
+  await t.delay(200);
+  t.eq('fragment is gone', win.location.pathname + win.location.hash, '/regress/hash-one');
+  t.eq('page is not restored from history', shown(), 'changed by user');
+});
