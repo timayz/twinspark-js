@@ -2014,16 +2014,33 @@
                          threshold: 0.01});
   });
 
+  // elements with `remove` trigger
+  var removeEls = new WeakSet();
+
+  // Watches the whole document: an element is removed when any of its
+  // ancestors is.
   var removedObs = memoize(function() {
-    return new MutationObserver(function(recs) {
+    var obs = new MutationObserver(function(recs) {
+      var sent = new Set();
       for (var i = 0; i < recs.length; i++) {
         var rec = recs[i];
         for (var j = 0; j < rec.removedNodes.length; j++) {
           var node = rec.removedNodes[j];
-          sendEvent(node, 'remove', {record: rec});
+          // not an element, or it was moved to another place
+          if (node.nodeType != 1 || node.isConnected)
+            continue;
+          qse(node, '[ts-trigger]').forEach(function(el) {
+            if (!removeEls.has(el) || sent.has(el))
+              return;
+            sent.add(el);
+            // every removed element gets its own event
+            sendEvent(el, 'remove', {record: rec}, {bubbles: false});
+          });
         }
       }
     });
+    obs.observe(document, {childList: true, subtree: true});
+    return obs;
   });
 
   var childrenObs = memoize(function() {
@@ -2135,7 +2152,8 @@
       break;
 
     case 'remove':
-      removedObs().observe(el.parentElement, {childList: true});
+      removeEls.add(el);
+      removedObs();
       listen(el, type, function(e) { handler(el, e); });
       break;
 
