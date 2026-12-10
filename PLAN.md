@@ -121,7 +121,7 @@ trigger and a dirty textarea.
 | 16 | 678, 695 | Forward navigation leaves stale content (pushed entries have `null` state, the page left on Back is never stored) | Push a non-null state; store the current page in `onpopstate` before restoring |
 | 17 | 703 | Missing snapshot leaves the URL changed and the content stale | Fall back to `location.reload()` |
 | 18 (done with item 4) | 673 vs 1449 | Snapshot is taken while the origin still has `aria-busy` and the active class | Resolved by item 4 (synchronous cleanup); add a test to pin it |
-| 19 | 2092 | Startup throws if `performance.navigation` is absent, before `window.twinspark` is set | Use `performance.getEntriesByType('navigation')[0]?.type === 'back_forward'`, falling back to the old API (Safari < 15 has no navigation entry) |
+| 19 (done) | 2092 | Startup throws if `performance.navigation` is absent, before `window.twinspark` is set | Use `performance.getEntriesByType('navigation')[0]?.type === 'back_forward'`, falling back to the old API (Safari < 15 has no navigation entry) |
 
 Tests: GET form with `ts-req-history`; back then forward across two pushed
 pages; back to an evicted entry; title after push and after restore.

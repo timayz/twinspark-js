@@ -61,3 +61,5 @@ Changes in this fork since it diverged from
 - The `load` trigger of an element inserted by morph fires once, not twice.
 - `ts-req-history` pushes the URL with the query string of a GET request (data
   of a form or `ts-data`); it was dropped.
+- Twinspark loads in a browser without the deprecated
+  `performance.navigation`; it threw at startup.

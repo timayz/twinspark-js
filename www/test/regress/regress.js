@@ -93,8 +93,9 @@ function waitFor(cond, ms) {
 
 // Loads twinspark with its own settings (`data-*` attributes of its script) in
 // an iframe with `html` as a body, resolves with a document of that iframe.
-// Requests made there are served by `XHRMock` of this page.
-function frame(box, attrs, html) {
+// Requests made there are served by `XHRMock` of this page. `setup` is called
+// with a window of that iframe before twinspark is loaded.
+function frame(box, attrs, html, setup) {
   attrs = Object.assign({history: 0}, attrs);
   var iframe = document.createElement('iframe');
   iframe.src = 'frame.html';
@@ -104,6 +105,7 @@ function frame(box, attrs, html) {
       var doc = win.document;
       win.fetch = window.fetch;
       doc.body.innerHTML = html;
+      setup && setup(win);
 
       var script = doc.createElement('script');
       script.src = document.querySelector('script[src*="static/twinspark.js"]').src;
