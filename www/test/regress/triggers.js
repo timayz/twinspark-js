@@ -215,3 +215,31 @@ regress('only registered commands can be run from ts-action', async (box, t) => 
   twinspark.func({regressregistered: o => 'registered was called'});
   t.eq('registered command', exec('regressregistered'), 'returned registered was called');
 });
+
+
+regress('actions are parsed with any whitespace between words', async (box, t) => {
+  var parse = s => twinspark.parseAction(s)
+      .map(action => action.commands.map(c => [c.name, ...c.args].join(' ')).join(' | '))
+      .join(' ; ');
+
+  t.eq('spaces', parse('target "parent p", class+ on; log a  b'),
+       'target parent p | class+ on ; log a b');
+  t.eq('new lines and tabs', parse('target "parent p",\n\tclass+\ton;\n  log\na\tb\n'),
+       'target parent p | class+ on ; log a b');
+  t.eq('whitespace in quotes is kept', parse('log "a\tb\nc"'), 'log a\tb\nc');
+});
+
+regress('unclosed quote in an action is reported', async (box, t) => {
+  var errors = [];
+  var parsed;
+  // there is no way to get a current handler, this one is like the default
+  twinspark.setERR((...args) => errors.push(args.join(' ')));
+  try {
+    parsed = twinspark.parseAction("log 'hello world");
+  } finally {
+    twinspark.setERR(console.error.bind(console, 'TwinSpark error:'));
+  }
+  t.eq('reported', errors.length, 1);
+  t.assert('with the action', errors[0] && errors[0].includes("log 'hello world"));
+  t.eq('parsed as if it was closed', parsed[0].commands[0].args.join('|'), 'hello world');
+});
