@@ -126,10 +126,10 @@ regress('Back and Forward restore pushed pages', async (box, t) => {
 });
 
 
-regressHistoryMock('fragment');
+regressHistoryMock('hash');
 
 regress('Back from a fragment of a pushed page leaves it as it is', async (box, t) => {
-  var doc = await frame(box, {history: 20}, regressHistoryPage('fragment', 'start', 'one'));
+  var doc = await frame(box, {history: 20}, regressHistoryPage('hash', 'start', 'one'));
   var win = doc.defaultView;
   var shown = () => doc.querySelector('b').textContent;
 
@@ -141,6 +141,6 @@ regress('Back from a fragment of a pushed page leaves it as it is', async (box, 
   win.history.back();
   await waitFor(() => win.location.hash == '');
   await t.delay(200);
-  t.eq('fragment is gone', win.location.pathname + win.location.hash, '/regress/fragment-one');
+  t.eq('fragment is gone', win.location.pathname + win.location.hash, '/regress/hash-one');
   t.eq('page is not restored from history', shown(), 'changed by user');
 });

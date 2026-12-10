@@ -81,10 +81,14 @@ function mount(box, html) {
 
 // Resolves when `cond()` is truthy or after `ms`; assert the condition after
 // it. For state which is updated at an unknown time (like in idle callback).
+// `cond` which throws is not there yet.
 function waitFor(cond, ms) {
   var deadline = performance.now() + (ms || 2000);
+  function ready() {
+    try { return cond(); } catch(e) { return false; }
+  }
   return new Promise(function check(resolve) {
-    if (cond() || performance.now() > deadline)
+    if (ready() || performance.now() > deadline)
       return resolve();
     setTimeout(check, 10, resolve);
   });
