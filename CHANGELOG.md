@@ -72,3 +72,5 @@ Changes in this fork since it diverged from
   URL is pushed or replaced in history, and restored on Back and Forward; it
   was ignored.
 - The `log` action prints its arguments; it printed an internal object.
+- The `notempty` trigger fires, and `empty` fires only when an element becomes
+  empty; `empty` fired on every change of children and `notempty` never.

@@ -2031,7 +2031,7 @@
       for (var i = 0; i < recs.length; i++) {
         var rec = recs[i];
         if (rec.type == 'childList') {
-          var emptyEvent = rec.target.childNodes.count ? 'notempty' : 'empty';
+          var emptyEvent = rec.target.childNodes.length ? 'notempty' : 'empty';
           sendEvent(rec.target, emptyEvent, {record: rec});
           sendEvent(rec.target, 'childrenChange', {record: rec});
         }
