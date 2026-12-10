@@ -259,3 +259,32 @@ regress('request to a URL with a fragment', async (box, t) => {
   t.eq('data is in the query string, fragment is not sent',
        box.querySelector('p').textContent, '/regress/fragment?x=1&a=1');
 });
+
+
+XHRMock.get('/regress/timeout-never', () => new Promise(() => {}));
+XHRMock.get('/regress/timeout-slow', XHRMock.delay({body: '<a>done</a>'}, 300));
+
+regress('ts-req-timeout sets the timeout of a request', async (box, t) => {
+  mount(box, '<a href="/regress/timeout-never" ts-req ts-req-timeout="100">go</a>');
+  var el = box.querySelector('a');
+  var errors = [];
+  el.addEventListener('ts-req-error', e => errors.push(e.detail.response));
+  var start = performance.now();
+  el.click();
+  await waitFor(() => errors.length);
+  var took = performance.now() - start;
+  t.eq('error kind', errors[0] && errors[0].error, 'timeout');
+  t.assert(`after about 100ms (${took | 0}ms)`, took >= 100 && took < 1000);
+});
+
+regress('ts-req-timeout can be longer than the default', async (box, t) => {
+  // default is 100ms here, and a response takes 300ms
+  var doc = await frame(box, {timeout: 100},
+                        '<a href="/regress/timeout-slow" ts-req ts-req-timeout="2s">go</a>');
+  var errors = 0;
+  doc.querySelector('a').addEventListener('ts-req-error', _ => errors++);
+  doc.querySelector('a').click();
+  await waitFor(() => doc.querySelector('a').textContent == 'done' || errors);
+  t.eq('no timeout', errors, 0);
+  t.eq('swapped', doc.querySelector('a').textContent, 'done');
+});

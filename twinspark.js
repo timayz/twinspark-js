@@ -475,7 +475,7 @@
     var timer = setTimeout(function() {
       timedout = true;
       controller.abort();
-    }, reqTimeout);
+    }, opts.timeout || reqTimeout);
 
     var init = merge({}, opts.fetch, {method:  opts.method || 'GET',
                                       headers: opts.headers,
@@ -1499,6 +1499,10 @@
 
     var opts = {
       method:  method,
+      // the longest one of a batch, or a default if nobody has it
+      timeout: batch.reduce(function(timeout, req) {
+        return Math.max(timeout, parseTime(getattr(req.el, 'ts-req-timeout')) || 0);
+      }, 0),
       fetch: batch.reduce(function(init, req) {
         return merge(init, req.opts.fetch);
       }, {}),
