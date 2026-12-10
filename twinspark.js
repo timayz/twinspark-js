@@ -670,7 +670,7 @@
   // already at a new place, and this is the page which is being left.
   var shownUrl = pageUrl();
 
-  /** @type {function({url: string, html: string}): !Promise} */
+  /** @type {function({url: string, html: string, title: string}): !Promise} */
   async function storeState(data) {
     data.time = +new Date();
     var db = await idb();
@@ -682,7 +682,15 @@
   function storeCurrentState() {
     if (historyLimit == 0) // disable history management
       return;
-    return storeState({url: pageUrl(), html: document.body.innerHTML});
+    return storeState({url:   pageUrl(),
+                       html:  document.body.innerHTML,
+                       title: document.title});
+  }
+
+  // browsers ignore a title given to `history.pushState`
+  function setTitle(title) {
+    if (title)
+      document.title = title;
   }
 
   function pushState(url, title) {
@@ -693,14 +701,16 @@
     // we need to put some state in our history items, so that `onpopstate`
     // knows it wasn't called because of `hashchange`
     history.replaceState('history', '', '');
-    history.pushState('history', title, url);
+    history.pushState('history', '', url);
     shownUrl = pageUrl();
+    setTitle(title);
     sendEvent(window, 'ts-pushstate', {url: url});
   }
 
-  function replaceState(url) {
+  function replaceState(url, title) {
     history.replaceState('history', '', url);
     shownUrl = pageUrl();
+    setTitle(title);
     sendEvent(window, 'ts-replacestate', {url: url});
   }
 
@@ -722,7 +732,9 @@
       if (url == shownUrl)
         return;
       // a page being left is stored, to come back to it with Forward (or Back)
-      leaving = {url: shownUrl, html: document.body.innerHTML};
+      leaving = {url:   shownUrl,
+                 html:  document.body.innerHTML,
+                 title: document.title};
     }
     shownUrl = url;
 
@@ -737,6 +749,7 @@
       console.debug('onpopstate restore', data.url, data.html.length, data.time);
       deactivateEl(document);
       document.body.innerHTML = data.html;
+      setTitle(data.title);
 
       // If user came back from a real page change, we indicate this with an
       // `initial` property. There is a race between IndexedDB loading HTML
@@ -1374,7 +1387,7 @@
     var pushurl = res.headers['ts-history'] || hasattr(origins[0], 'ts-req-history') && url;
     if (pushurl) {
       if (getattr(origins[0], 'ts-req-history') == 'replace') {
-        replaceState(pushurl);
+        replaceState(pushurl, title);
       } else {
         pushState(pushurl, title);
       }

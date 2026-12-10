@@ -117,7 +117,7 @@ trigger and a dirty textarea.
 | # | Line | Problem | Fix |
 |---|------|---------|-----|
 | 14 (done) | 1327, 1475 | Pushed URL loses the query string on GET requests | Pass `fullurl` to `swapResponse` |
-| 15 | 678, 1316 | `ts-title` and `<title>` are never applied | Set `document.title` on push/replace; store and restore it with the snapshot |
+| 15 (done) | 678, 1316 | `ts-title` and `<title>` are never applied | Set `document.title` on push/replace; store and restore it with the snapshot |
 | 16 (done) | 678, 695 | Forward navigation leaves stale content (pushed entries have `null` state, the page left on Back is never stored) | Push a non-null state; store the current page in `onpopstate` before restoring |
 | 17 (done) | 703 | Missing snapshot leaves the URL changed and the content stale | Fall back to `location.reload()` |
 | 18 (done with item 4) | 673 vs 1449 | Snapshot is taken while the origin still has `aria-busy` and the active class | Resolved by item 4 (synchronous cleanup); add a test to pin it |
@@ -161,6 +161,12 @@ fix rather than document wherever both are possible.
       the global `data-timeout` (3 s). The `fetch` move is now in phase 1.
 - [ ] **History storage**: store on `pagehide` instead of `beforeunload`
       (keeps bfcache eligible); keep the reload fallback from item 17.
+      Measured 2026-12-09 (item 28): after a real navigation away from a
+      pushed page, Back restores the stored page only some of the time (3 of
+      8 runs on upstream's code, 6 or 7 of 8 on ours; headless Chrome, page
+      served with `no-store`). The page is written to IndexedDB during
+      `beforeunload`, which does not wait for the write. Find a way to store
+      which does not race with unload.
 - [ ] **Debug logging** (275): gate `console.debug` behind `data-debug`.
 - [ ] **Morph performance** (992, 1000): compute id sets once per pass instead
       of per sibling per reply node.
