@@ -2055,7 +2055,10 @@
                 once:    t.args.indexOf('once') != -1,
                 delay:   delay != -1 ? parseTime(t.args[delay + 1]) : null};
     return function(el, e) {
-      var data = internalData(el, 'trigger', {});
+      // state is kept on an element, to survive when it is activated again,
+      // and each of its triggers has its own
+      var triggers = internalData(el, 'trigger', {});
+      var data = triggers[t.src] || (triggers[t.src] = {});
 
       function executeTrigger() {
         // trigger should not bubble, it should be local to a node
@@ -2063,13 +2066,10 @@
       }
 
       if (spec.once) {
-        // removeMe(); // how do we do this in common case?
         if (data.once) {
-          // NOTE: this just skips execution, no real listener removal happens
-          return;
+          // skips execution where a listener can not be removed
+          return true;
         }
-        // this ideally triggers removal of event listener in
-        // `addRemovableListener`
         data.once = true;
       }
 
@@ -2092,17 +2092,17 @@
       } else {
         executeTrigger();
       }
+
+      // `true` asks `addRemovableListener` to remove a listener
+      return spec.once;
     };
   }
 
   /** @type {function(!(Node|Window), !string, !Function, !AddEventListenerOptions=): void} */
   function addRemovableListener(el, type, handler, opts) {
     function inner(e) {
-      handler(e);
-
-      var data = internalData(el, 'trigger', {});
       // see makeTriggerListener for details
-      if (data.once) {
+      if (handler(e) === true) {
         el.removeEventListener(type, inner, opts);
       }
     }
@@ -2123,13 +2123,13 @@
         handler(el, {type: 'load'});
       });
       break;
-    case 'windowScroll': addRemovableListener(window, 'scroll', function(e) { handler(el, e); }, {passive: true});
+    case 'windowScroll': addRemovableListener(window, 'scroll', function(e) { return handler(el, e); }, {passive: true});
       break;
-    case 'scroll':       addRemovableListener(el, 'scroll', function(e) { handler(el, e); }, {passive: true});
+    case 'scroll':       addRemovableListener(el, 'scroll', function(e) { return handler(el, e); }, {passive: true});
       break;
     case 'outside':      addRemovableListener(document, 'click', function(e) {
       if (!el.contains(e.target)) {
-        handler(el, e);
+        return handler(el, e);
       }
     }, {capture: true});
       break;
@@ -2159,7 +2159,7 @@
       break;
 
     default:
-      addRemovableListener(el, type, function(e) { handler(el, e); });
+      addRemovableListener(el, type, function(e) { return handler(el, e); });
     }
   }
 
