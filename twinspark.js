@@ -1692,10 +1692,10 @@
     var lastbutton = null;
 
     if (tag == 'FORM' && event == 'submit') {
-      qse(el, 'button, input[type="submit"]').forEach(btn => {
-        listen(btn, 'click', e => {
-          lastbutton = e.target
-        })
+      // one listener on a form: a click could be on an element inside of a
+      // button, and a button could be added later
+      listen(el, 'click', e => {
+        lastbutton = e.target.closest('button, input[type="submit"]');
       });
     }
 

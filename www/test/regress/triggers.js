@@ -103,3 +103,39 @@ regress('"delay" of one trigger does not cancel another', async (box, t) => {
   await t.delay(150);
   t.eq('the same trigger is still debounced', regressCounts.delay, 3);
 });
+
+
+XHRMock.post('/regress/submitter', (req, res) => {
+  return res.status(200).body(`<p id="regress-submitter">${req.body()}</p>`);
+});
+
+// Safari before 15.4 has no `SubmitEvent.submitter`
+function regressNoSubmitter(win) {
+  delete win.SubmitEvent.prototype.submitter;
+}
+
+regress('submit button is sent without SubmitEvent.submitter', async (box, t) => {
+  var doc = await frame(box, {}, `
+    <form method="post" action="/regress/submitter" ts-req ts-target="#regress-submitter">
+      <input name="a" value="1">
+      <button name="action" value="save"><span>Save</span></button>
+    </form>
+    <p id="regress-submitter">waiting</p>`, regressNoSubmitter);
+  var out = () => doc.querySelector('p').textContent;
+
+  doc.querySelector('button').click();
+  await waitFor(() => out() != 'waiting');
+  t.eq('click on a button', out(), 'action=save&a=1');
+
+  doc.querySelector('p').textContent = 'waiting';
+  doc.querySelector('span').click();
+  await waitFor(() => out() != 'waiting');
+  t.eq('click on an element inside a button', out(), 'action=save&a=1');
+
+  doc.querySelector('p').textContent = 'waiting';
+  doc.querySelector('form').insertAdjacentHTML(
+    'beforeend', '<button name="action" value="remove">Remove</button>');
+  doc.querySelector('[value=remove]').click();
+  await waitFor(() => out() != 'waiting');
+  t.eq('click on a button added later', out(), 'action=remove&a=1');
+});
