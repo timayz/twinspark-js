@@ -171,10 +171,10 @@ fix rather than document wherever both are possible.
 - [x] **Debug logging** (275): gate `console.debug` behind `data-debug`.
 - [x] **Morph performance** (992, 1000): compute id sets once per pass instead
       of per sibling per reply node.
-- [ ] **Target modifiers**: fix `parent` (matches self) and `child`/`sibling`
+- [x] **Target modifiers**: fix `parent` (matches self) and `child`/`sibling`
       (match any descendant). **(behaviour change)**
-      `parent` is done (2026-12-09). `child` and `sibling` are left as they
-      are, to be decided: the docs describe exactly what they do ("searches
+      `parent` is done (2026-12-09). `child` and `sibling` stay as they
+      are (decided 2026-12-09): the docs describe exactly what they do ("searches
       downwards from the current element", "from the parent element"), and
       the examples depend on it (`sibling .primary` in the push example
       targets an element inside a sibling, not a sibling).

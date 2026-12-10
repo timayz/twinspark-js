@@ -1414,8 +1414,8 @@
 
     if (replyParent.children.length < origins.length &&
         res.headers['ts-swap'] != 'skip') {
-      throw (`This request needs at least ${origins.length} elements, ` +
-             `but ${replyParent.children.length} were returned`);
+      throw Error(`This request needs at least ${origins.length} elements, ` +
+                  `but ${replyParent.children.length} were returned`);
     }
 
     // either ts-history contains new URL or ts-req-history attr is present,
@@ -1556,6 +1556,15 @@
       });
     }
 
+    function failed(res, extra) {
+      origins.forEach(function(el) {
+        sendError(el, 'ts-req-error', merge({response: res,
+                                             url: fullurl,
+                                             opts: opts}, extra));
+      });
+      return res;
+    }
+
     return executed.promise
       .then(function(res) {
         done();
@@ -1570,29 +1579,31 @@
           let redirected = (res.url &&
                             (res.url != new URL(fullurl, location.href).href));
 
-          if (redirected) {
-            if (!res.headers['ts-history']) {
-              res.headers['ts-history'] = res.url;
+          // A response is fine, so an error from here on is not an error of
+          // a request, and is reported as an error of swapping
+          try {
+            if (redirected) {
+              if (!res.headers['ts-history']) {
+                res.headers['ts-history'] = res.url;
+              }
+              res.swap = swapResponse(res.url, [document.body], res.content, res);
+            } else {
+              // url for history: what was requested, with its fragment
+              var hash = url.indexOf('#');
+              var pushurl = fullurl + (hash == -1 ? '' : url.slice(hash));
+              res.swap = swapResponse(pushurl, origins, res.content, res);
             }
-            res.swap = swapResponse(res.url, [document.body], res.content, res);
-          } else {
-            // url for history: what was requested, with its fragment
-            var hash = url.indexOf('#');
-            var pushurl = fullurl + (hash == -1 ? '' : url.slice(hash));
-            res.swap = swapResponse(pushurl, origins, res.content, res);
+          } catch(e) {
+            ERR('Error swapping response', fullurl, e);
+            return failed(res, {exception: e});
           }
           return res;
         }
 
         ERR('Something wrong with response', res.content);
-        origins.forEach(function(el) {
-          sendError(el, 'ts-req-error', {response: res,
-                                         url: fullurl,
-                                         opts: opts});
-        });
-        return res;
-      })
-      .catch(function(res) {
+        return failed(res);
+      }, function(res) {
+        // request did not get a response
         done();
 
         if (res.error == 'abort') {
@@ -1600,12 +1611,7 @@
         }
 
         ERR('Error retrieving backend response', fullurl, res.error || res);
-        origins.forEach(function(el) {
-          sendError(el, 'ts-req-error', {response: res,
-                                         url: fullurl,
-                                         opts: opts});
-        });
-        return res;
+        return failed(res);
       });
   }
 
@@ -1619,7 +1625,14 @@
 
     var result = Promise
       .all(reqs.map(function(req) {
-        req.opts = makeOpts(req);
+        try {
+          req.opts = makeOpts(req);
+        } catch(e) {
+          // like a target which is not on a page
+          ERR('Error making request', req.url, e);
+          sendError(req.el, 'ts-req-error', {exception: e, url: req.url});
+          return null;
+        }
 
         var detail = {req: req,
                       originalTarget: (req.event?.detail?.originalTarget ??
