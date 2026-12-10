@@ -716,6 +716,36 @@
       document.title = title;
   }
 
+  // A page which is being left for another site, or reloaded. IndexedDB
+  // does not promise to finish a write while a page is unloaded, and often
+  // does not, so that page is also put in sessionStorage, which is
+  // synchronous. It has room for one page only: the last one.
+  var LEFT_PAGE = 'twinspark-left-page';
+
+  function storeLeftPage() {
+    if (historyLimit == 0) // disable history management
+      return;
+    var data = {url:   pageUrl(),
+                html:  document.body.innerHTML,
+                title: document.title};
+    try {
+      sessionStorage.setItem(LEFT_PAGE, JSON.stringify(data));
+    } catch(e) {
+      // too big, or storage is off: maybe IndexedDB will make it
+      try { sessionStorage.removeItem(LEFT_PAGE); } catch(_) {}
+    }
+    storeState(data);
+  }
+
+  function loadLeftPage(url) {
+    try {
+      var data = JSON.parse(sessionStorage.getItem(LEFT_PAGE));
+      return data && data.url == url ? data : null;
+    } catch(e) {
+      return null;
+    }
+  }
+
   function pushState(url, title) {
     // Store HTML before "changing page", `swap` is going to change HTML after
     // that
@@ -761,9 +791,22 @@
     }
     shownUrl = url;
 
-    let db = await idb();
-    let store = idbStore(db);
-    let data = await reqpromise(store.get(url));
+    let data;
+    if (e.state == "INITIAL") {
+      data = loadLeftPage(url);
+      // a page is restored when it is all there: if it is done while a
+      // browser still reads it, the rest is added after what was restored
+      if (document.readyState == 'loading') {
+        await new Promise(function(resolve) {
+          document.addEventListener('DOMContentLoaded', resolve);
+        });
+      }
+    }
+    if (!data) {
+      let db = await idb();
+      let store = idbStore(db);
+      data = await reqpromise(store.get(url));
+    }
     // stored after reading, not to push `data` over the limit
     if (leaving)
       await storeState(leaving);
@@ -773,15 +816,6 @@
       deactivateEl(document);
       document.body.innerHTML = data.html;
       setTitle(data.title);
-
-      // If user came back from a real page change, we indicate this with an
-      // `initial` property. There is a race between IndexedDB loading HTML
-      // and DOMContentLoaded, so in case when first happened and second did
-      // not, `READY` is false and thus `activate` will be run later on inside
-      // `init`. Skip this not to activate everything twice.
-      if (e.state == "INITIAL" && !READY) {
-        return;
-      }
 
       activate(document.body);
     } else if (e.state != "INITIAL") {
@@ -2286,7 +2320,9 @@
   function init(_e) {
     window.addEventListener('popstate', onpopstate);
     // Store HTML before going to other page
-    window.addEventListener('beforeunload', storeCurrentState);
+    // `pagehide` and not `beforeunload`, which makes a page not eligible for
+    // back/forward cache in some browsers
+    window.addEventListener('pagehide', storeLeftPage);
     activate(document.body);
     READY = true;
     debug('init done', _e);

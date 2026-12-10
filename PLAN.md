@@ -160,7 +160,7 @@ fix rather than document wherever both are possible.
       (1321).
 - [x] **Request timeout**: per-element override (`ts-req-timeout`) on top of
       the global `data-timeout` (3 s). The `fetch` move is now in phase 1.
-- [ ] **History storage**: store on `pagehide` instead of `beforeunload`
+- [x] **History storage**: store on `pagehide` instead of `beforeunload`
       (keeps bfcache eligible); keep the reload fallback from item 17.
       Measured 2026-12-09 (item 28): after a real navigation away from a
       pushed page, Back restores the stored page only some of the time (3 of
@@ -168,6 +168,10 @@ fix rather than document wherever both are possible.
       served with `no-store`). The page is written to IndexedDB during
       `beforeunload`, which does not wait for the write. Find a way to store
       which does not race with unload.
+      Done 2026-12-09: the page being left is also written to
+      `sessionStorage`, which is synchronous, on `pagehide`, and read from
+      there first. Confirmed cause: in the runs which failed nothing had
+      been written to IndexedDB. After: 22 of 22.
 - [x] **Debug logging** (275): gate `console.debug` behind `data-debug`.
 - [x] **Morph performance** (992, 1000): compute id sets once per pass instead
       of per sibling per reply node.
