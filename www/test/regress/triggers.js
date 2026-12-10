@@ -190,3 +190,28 @@ regress('listeners on window and document go away with their element', async (bo
   t.eq('no "outside" after removal', regressCounts['gone-outside'], 2);
   t.eq('no "windowScroll" after removal', regressCounts['gone-scroll'], 2);
 });
+
+
+regress('only registered commands can be run from ts-action', async (box, t) => {
+  mount(box, '<a href="#">go</a>');
+  var el = box.querySelector('a');
+  var exec = command => {
+    try {
+      return 'returned ' + twinspark.exec(command, [], {el: el, src: command});
+    } catch(e) {
+      return 'threw ' + e.message;
+    }
+  };
+
+  window.regressGlobal = () => 'global was called';
+  try {
+    t.eq('global function', exec('regressGlobal'), 'threw Unknown action command: regressGlobal');
+  } finally {
+    delete window.regressGlobal;
+  }
+  t.eq('method of Object', exec('toString'), 'threw Unknown action command: toString');
+  t.eq('constructor', exec('constructor'), 'threw Unknown action command: constructor');
+
+  twinspark.func({regressregistered: o => 'registered was called'});
+  t.eq('registered command', exec('regressregistered'), 'returned registered was called');
+});

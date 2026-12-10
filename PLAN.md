@@ -150,7 +150,7 @@ deleted to force the fallback.
 Each of these is a separate change to scope before implementing. As a fork,
 fix rather than document wherever both are possible.
 
-- [ ] **Command lookup** (1701): drop the `window[command]` fallback and make
+- [x] **Command lookup** (1701): drop the `window[command]` fallback and make
       `FUNCS` prototype-free, so attribute injection cannot call `eval`.
       **(behaviour change)** — the changelog points to `twinspark.func()`
       (2103), which already registers commands.

@@ -30,8 +30,10 @@
   /** @type {Array<Directive>} */
   var DIRECTIVES = [];
 
+  // Has no prototype, so that a command is always something which was
+  // registered, and not `constructor` or `toString`.
   /** @const {!Object<string, Function>} */
-  var FUNCS = {
+  var FUNCS = Object.assign(Object.create(null), {
     stop:        function(o) { if (o.event) o.event.stopPropagation(); },
     prevent:     function(o) { if (o.event) o.event.preventDefault(); },
     delay:       delay,
@@ -147,7 +149,7 @@
       }
       console.log(...rest);
     }
-  };
+  });
 
 
   /// Utils
@@ -1798,10 +1800,12 @@
 
   /** @type {function(!string, Array<!string>, CommandPayload): *} */
   function executeCommand(command, args, payload) {
+    // Only what was registered as a command. Looking a command up in
+    // `window` would let anyone who can set an attribute call `eval`.
+    var extra = window._ts_func;
     var cmd = /** @type {Function|undefined|null} */ (
-      (window._ts_func && window._ts_func[command]) ||
-        FUNCS[command] ||
-        window[command]);
+      (extra && Object.prototype.hasOwnProperty.call(extra, command) && extra[command]) ||
+        FUNCS[command]);
 
     if (!cmd) {
       throw Error('Unknown action command: ' + payload.src);

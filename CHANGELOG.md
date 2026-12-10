@@ -90,3 +90,7 @@ Changes in this fork since it diverged from
 - Pages stored for Back and Forward are no longer deleted in excess when two
   URLs are pushed close together; with a low `data-history` every stored page
   could be deleted.
+- **Breaking:** a command in `ts-action` has to be registered with
+  `twinspark.func()`. Global functions (`window.something`) are no longer
+  looked up, since that let anyone able to set an attribute call `eval`;
+  neither are `constructor`, `toString` and the like.
