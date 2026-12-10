@@ -21,6 +21,25 @@ origin element. Can be one of the following keywords:
 
 </table>
 
+## From a server
+
+A response can choose the strategy itself with `ts-swap` header, which takes
+the same keywords and wins over the attribute.
+
+A response with an error status (anything but 2xx) is normally not swapped:
+[`ts-req-error`](../#events) event is sent instead. With `ts-swap` header (and
+not `skip` in it) such a response is swapped like any other, and there is no
+error event. That is the way to send a form back with its validation errors:
+
+```
+HTTP/1.1 422 Unprocessable Content
+ts-swap: replace
+
+<form ...>
+```
+
+`ts-req-history` does not change the URL for such a response.
+
 ## Settling
 
 With the exception of `morph`, `morph-all` (see further) and `skip` strategies,

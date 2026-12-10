@@ -113,3 +113,7 @@ Changes in this fork since it diverged from
 - An error in an action (`ts-action`, `ts-req-before`, `ts-req-after`) is
   given to the error handler (`twinspark.setERR`); it was an unhandled
   rejection.
+- New: `ts-swap` response header sets the swap strategy, as documented (only
+  `skip` worked), and makes a response with an error status be swapped,
+  without `ts-req-error`: a form can come back with its validation errors and
+  status 422.

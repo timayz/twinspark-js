@@ -127,3 +127,68 @@ regress('error in ts-req-before stops the request', async (box, t) => {
   t.eq('nothing is left unhandled', unhandled, 0);
   t.assert('element is not busy', !el.hasAttribute('aria-busy'));
 });
+
+
+XHRMock.post('/regress/invalid', {
+  status: 422,
+  body: '<form id="regress-invalid">Name is required</form>',
+  headers: {'ts-swap': 'replace'}});
+XHRMock.post('/regress/invalid-plain', {
+  status: 422,
+  body: '<form id="regress-invalid">Name is required</form>'});
+XHRMock.post('/regress/invalid-skip', {
+  status: 422,
+  body: '<form id="regress-invalid">Name is required</form>',
+  headers: {'ts-swap': 'skip'}});
+
+regress('response with an error status is swapped when it has ts-swap header', async (box, t) => {
+  var prev = location.href;
+  var submit = async action => {
+    mount(box, `<form id="regress-invalid" method="post" action="${action}" ts-req ts-req-history>
+                  <button>go</button>
+                </form>`);
+    var form = box.querySelector('form');
+    var result = {events: 0, status: null};
+    form.addEventListener('ts-req-error', _ => result.events++);
+    form.addEventListener('ts-req-after', e => result.status = e.detail.response.status);
+    result.errors = (await regressErrors(async () => {
+      box.querySelector('button').click();
+      await t.delay(100);
+    })).length;
+    result.text = box.querySelector('form').textContent.trim();
+    result.path = location.pathname;
+    history.replaceState(null, null, prev);
+    return result;
+  };
+
+  var swapped = await submit('/regress/invalid');
+  t.eq('with the header: swapped', swapped.text, 'Name is required');
+  t.eq('no ts-req-error', swapped.events, 0);
+  t.eq('nothing for the error handler', swapped.errors, 0);
+  t.eq('ts-req-after sees the status', swapped.status, 422);
+  t.eq('URL is not pushed', swapped.path, new URL(prev).pathname);
+
+  var plain = await submit('/regress/invalid-plain');
+  t.eq('without the header: not swapped', plain.text, 'go');
+  t.eq('ts-req-error', plain.events, 1);
+
+  var skipped = await submit('/regress/invalid-skip');
+  t.eq('with "skip" in the header: not swapped', skipped.text, 'go');
+  t.eq('ts-req-error', skipped.events, 1);
+});
+
+
+XHRMock.get('/regress/header-strategy', {
+  body: '<b>inside</b>',
+  headers: {'ts-swap': 'inner'}});
+
+regress('ts-swap header sets the strategy of a swap', async (box, t) => {
+  mount(box, `
+    <a href="/regress/header-strategy" ts-req ts-swap="replace" ts-target="#regress-strategy">go</a>
+    <p id="regress-strategy">waiting</p>`);
+  var target = box.querySelector('p');
+  box.querySelector('a').click();
+  await t.delay(100);
+  t.assert('target is not replaced', target.isConnected);
+  t.eq('response is put inside of it', target.innerHTML, '<b>inside</b>');
+});

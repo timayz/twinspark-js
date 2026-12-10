@@ -1270,7 +1270,8 @@
                      {sel, replyParent, origin});
     }
 
-    var strategy = getattr(origin, 'ts-swap');
+    // a server knows better what it has sent
+    var strategy = ctx.response.headers['ts-swap'] || getattr(origin, 'ts-swap');
     if (origin) {
       var detail = {response: ctx.response};
       var e = sendEvent(origin, 'ts-req-after', detail);
@@ -1421,7 +1422,10 @@
 
     // either ts-history contains new URL or ts-req-history attr is present,
     // then take request URL as new URL
-    var pushurl = res.headers['ts-history'] || hasattr(origins[0], 'ts-req-history') && url;
+    // URL of a request which has failed is not what should be in history,
+    // unless a server asks for some URL
+    var pushurl = res.headers['ts-history'] ||
+        res.ok && hasattr(origins[0], 'ts-req-history') && url;
     if (pushurl) {
       if (getattr(origins[0], 'ts-req-history') == 'replace') {
         replaceState(pushurl, title);
@@ -1570,7 +1574,11 @@
       .then(function(res) {
         done();
 
-        if (res.ok) {
+        // A response with an error status is swapped when a server says how
+        // with `ts-swap` header: it is a part of a page then (like a form
+        // with errors), and not a page about an error.
+        var swapHeader = res.headers['ts-swap'];
+        if (res.ok || (swapHeader && swapHeader != 'skip')) {
           res = /** @type !Response */ (res);
 
           if(res.headers['ts-location']) {

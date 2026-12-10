@@ -154,7 +154,7 @@ fix rather than document wherever both are possible.
       `FUNCS` prototype-free, so attribute injection cannot call `eval`.
       **(behaviour change)** — the changelog points to `twinspark.func()`
       (2103), which already registers commands.
-- [ ] **Error handling**: allow swapping non-2xx bodies (opt-in per status or
+- [x] **Error handling**: allow swapping non-2xx bodies (opt-in per status or
       via a response header); separate swap errors from transport errors;
       route action errors through `ERR`; throw `Error` objects, not strings
       (1321).
