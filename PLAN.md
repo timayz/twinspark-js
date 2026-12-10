@@ -161,6 +161,12 @@ fix rather than document wherever both are possible.
       the global `data-timeout` (3 s). The `fetch` move is now in phase 1.
 - [ ] **History storage**: store on `pagehide` instead of `beforeunload`
       (keeps bfcache eligible); keep the reload fallback from item 17.
+      Measured 2026-12-09 (item 28): after a real navigation away from a
+      pushed page, Back restores the stored page only some of the time (3 of
+      8 runs on upstream's code, 6 or 7 of 8 on ours; headless Chrome, page
+      served with `no-store`). The page is written to IndexedDB during
+      `beforeunload`, which does not wait for the write. Find a way to store
+      which does not race with unload.
 - [ ] **Debug logging** (275): gate `console.debug` behind `data-debug`.
 - [ ] **Morph performance** (992, 1000): compute id sets once per pass instead
       of per sibling per reply node.
