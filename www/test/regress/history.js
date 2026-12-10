@@ -2,7 +2,7 @@
 
 XHRMock.get(/^\/regress\/history-query/, {body: '<form id="regress-history-query">done</form>'});
 
-regress.failing('pushed URL keeps the query string of a GET form', async (box, t) => {
+regress('pushed URL keeps the query string of a GET form', async (box, t) => {
   var prev = location.href;
   mount(box, `
     <form id="regress-history-query" method="get" action="/regress/history-query" ts-req ts-req-history>
@@ -43,6 +43,23 @@ regress('page is stored in history without the busy state', async (box, t) => {
     t.eq('active class when stored', active, false);
   } finally {
     window.removeEventListener('ts-pushstate', onpush);
+    history.replaceState(null, null, prev);
+  }
+});
+
+
+XHRMock.get(/^\/regress\/history-fragment/, {body: '<a>done</a>'});
+
+regress('pushed URL keeps the fragment', async (box, t) => {
+  var prev = location.href;
+  mount(box, `
+    <a href="/regress/history-fragment?x=1#section" ts-req ts-req-history ts-data="a=1">go</a>`);
+  box.querySelector('a').click();
+  await t.delay(100);
+  try {
+    t.eq(location.pathname + location.search + location.hash,
+         '/regress/history-fragment?x=1&a=1#section');
+  } finally {
     history.replaceState(null, null, prev);
   }
 });

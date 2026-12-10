@@ -116,7 +116,7 @@ trigger and a dirty textarea.
 
 | # | Line | Problem | Fix |
 |---|------|---------|-----|
-| 14 | 1327, 1475 | Pushed URL loses the query string on GET requests | Pass `fullurl` to `swapResponse` |
+| 14 (done) | 1327, 1475 | Pushed URL loses the query string on GET requests | Pass `fullurl` to `swapResponse` |
 | 15 | 678, 1316 | `ts-title` and `<title>` are never applied | Set `document.title` on push/replace; store and restore it with the snapshot |
 | 16 | 678, 695 | Forward navigation leaves stale content (pushed entries have `null` state, the page left on Back is never stored) | Push a non-null state; store the current page in `onpopstate` before restoring |
 | 17 | 703 | Missing snapshot leaves the URL changed and the content stale | Fall back to `location.reload()` |
