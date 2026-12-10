@@ -43,3 +43,19 @@ regress('failed header swap does not break other swaps', async (box, t) => {
   t.eq('later header swap is done', box.querySelector('.two').textContent, 'two swapped');
   t.eq('no ts-req-error', errors, 0);
 });
+
+
+XHRMock.get('/regress/header-morph', {
+  body: '<p class="main">main</p><p class="two">two morphed</p>',
+  headers: {'ts-swap-push': 'morph-all: #regress-header-morph <= .two'}});
+
+regress('ts-swap-push header with a strategy which has a hyphen', async (box, t) => {
+  mount(box, `
+    <p class="main"><a href="/regress/header-morph" ts-req ts-target="parent p">go</a></p>
+    <p id="regress-header-morph">waiting</p>`);
+  var target = box.querySelector('#regress-header-morph');
+  box.querySelector('a').click();
+  await t.delay(200);
+  t.eq('content', target.textContent, 'two morphed');
+  t.assert('morphed, not replaced', target.isConnected);
+});

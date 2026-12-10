@@ -1210,7 +1210,7 @@
   /** @type {function(!string, Element, !Element, !SwapData): Array<Element>} */
   function headerSwap(header, origin, replyParent, ctx) {
     // `replace: target selector <= reply selector`
-    var m = header.match(/(\w+):(.+)<=(.+)/);
+    var m = header.match(/^\s*([\w-]+)\s*:(.+)<=(.+)$/);
     if (!m) {
         throw extraerr('Cannot parse ts-swap-push header value', {header});
     }
