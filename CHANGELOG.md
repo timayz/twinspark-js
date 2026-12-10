@@ -94,3 +94,5 @@ Changes in this fork since it diverged from
   `twinspark.func()`. Global functions (`window.something`) are no longer
   looked up, since that let anyone able to set an attribute call `eval`;
   neither are `constructor`, `toString` and the like.
+- **Breaking:** debug messages (events, actions, history) are logged only when
+  the script has a `data-debug` attribute; they were always logged.

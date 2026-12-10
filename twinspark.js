@@ -19,6 +19,11 @@
   var removeClass   = cget('remove-class', 'ts-remove');
   var activeClass   = cget('active-class', 'ts-active');
 
+  // debug messages are for development: with `data-debug` on a script
+  var debug = (script && script.hasAttribute('data-debug')) ?
+      console.debug.bind(console) :
+      function() {};
+
   /// Internal variables
 
   // Indicates if `init` has happened
@@ -281,7 +286,7 @@
     var event = new CustomEvent(type, {bubbles: bubbles,
                                        cancelable: true,
                                        detail: detail});
-    console.debug('🛎️ EVENT', type, {el: el, detail: detail});
+    debug('🛎️ EVENT', type, {el: el, detail: detail});
     el.dispatchEvent(event);
     return event;
   }
@@ -653,7 +658,7 @@
     var count = store.count();
 
     count.onsuccess = function() {
-      console.debug('PAGES IN STORAGE', count.result);
+      debug('PAGES IN STORAGE', count.result);
       var toremove = count.result - historyLimit;
       if (toremove <= 0)
         return;
@@ -763,7 +768,7 @@
       await storeState(leaving);
 
     if (data && data.html) {
-      console.debug('onpopstate restore', data.url, data.html.length, data.time);
+      debug('onpopstate restore', data.url, data.html.length, data.time);
       deactivateEl(document);
       document.body.innerHTML = data.html;
       setTitle(data.title);
@@ -1919,14 +1924,14 @@
 
   /** @type {function(ActionDef, {el: !Element, event: !Event}): !Promise} */
   async function _doAction(action, payload) {
-    console.debug('ACTION', action.src, payload);
+    debug('ACTION', action.src, payload);
 
     // make a copy, since we allow modification of payload in commands
     var opts = merge({line: action.src}, payload);
     var rv = null;
 
     for (var command of action.commands) {
-      console.debug(rv !== false ? '🔵' : '🚫', 'COMMAND',
+      debug(rv !== false ? '🔵' : '🚫', 'COMMAND',
                     command.src, {prev: rv, src: action.src, el: opts.el});
 
       // `false` indicates that action should stop
@@ -1957,7 +1962,7 @@
   function doActions(target, e, spec, payload) {
     if (!spec) return;
 
-    console.debug('ACTIONS', {spec: spec, event: e, payload: payload});
+    debug('ACTIONS', {spec: spec, event: e, payload: payload});
     var actions = parseActionSpec(spec);
     // parens indicate type cast rather than type declaration
     var mypayload = /** @type {{el: !Element, event: !Event}}
@@ -2233,7 +2238,7 @@
     window.addEventListener('beforeunload', storeCurrentState);
     activate(document.body);
     READY = true;
-    console.debug('init done', _e);
+    debug('init done', _e);
   }
 
   onload(init);

@@ -53,3 +53,21 @@ regress('data-timeout: request without a response times out', async (box, t) => 
   t.assert(`after about 100ms (${took | 0}ms)`, took >= 100 && took < 1000);
   t.assert('aria-busy is removed', !el.hasAttribute('aria-busy'));
 });
+
+
+regress('data-debug: debug messages are logged only when asked for', async (box, t) => {
+  var html = '<a href="/regress/config" ts-req ts-target="#regress-config">go</a>' +
+      '<p id="regress-config">waiting</p>';
+  var run = async attrs => {
+    var count = 0;
+    var doc = await frame(box, attrs, html, win => {
+      win.console.debug = () => count++;
+    });
+    doc.querySelector('a').click();
+    await waitFor(() => doc.querySelector('p').textContent == 'done');
+    return count;
+  };
+
+  t.eq('by default', await run({}), 0);
+  t.assert('with data-debug', await run({debug: ''}) > 0);
+});
